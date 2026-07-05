@@ -1,0 +1,81 @@
+----------------------------------------------------------
+Login
+
+↓
+
+Server verifies password
+
+↓
+
+Server creates JWT
+
+↓
+
+JWT returned to browser
+
+↓
+
+Browser stores JWT
+
+↓
+
+Every future request
+
+↓
+
+Browser sends JWT
+
+↓
+
+Server verifies JWT
+
+↓
+
+Access Granted
+----------------------------------------------------------------
+authentication ---- who are you 
+authorization ---  what are you allowed to do
+------------------------------------------------------
+Employee Login
+
+↓
+
+JWT Generated
+
+↓
+
+Employee Dashboard
+
+↓
+
+Attendance Route
+
+↓
+
+JWT Verified
+
+↓
+
+Attendance Marked
+--------------------------------------------------
+Admin Login
+
+↓
+
+JWT Generated
+
+↓
+
+Admin Dashboard
+
+↓
+
+View All Employees
+
+↓
+
+JWT Verified
+
+↓
+
+Access Granted
