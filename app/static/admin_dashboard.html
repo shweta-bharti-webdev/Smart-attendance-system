@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | AI Face Attendance System</title>
+
+    <link rel="stylesheet"
+          href="/static/css/admin.css">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+          
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet">
+
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <!-- ================= SIDEBAR ================= -->
+    <div class="sidebar">
+    
+        <div class="logo" id="sidebarLogo">
+    
+            <i class="fa-solid fa-user-check"></i>
+    
+            <span>AI Attendance</span>
+    
+        </div>
+    
+        <ul id="sidebarMenu">
+    
+            <li class="nav-item active" id="menuDashboard" data-target="section-dashboard">
+    
+                <a href="#dashboard">
+    
+                    <i class="fa-solid fa-house"></i>
+    
+                    Dashboard
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item" id="menuCreateEmployee" data-target="section-create-employee">
+    
+                <a href="#create-employee">
+    
+                    <i class="fa-solid fa-user-plus"></i>
+    
+                    Create Employee
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item" id="menuEmployees" data-target="section-employees">
+    
+                <a href="#employees">
+    
+                    <i class="fa-solid fa-users"></i>
+    
+                    Employees
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item" id="menuAttendance" data-target="section-attendance">
+    
+                <a href="#attendance">
+    
+                    <i class="fa-solid fa-calendar-check"></i>
+    
+                    Attendance
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item" id="menuPayroll" data-target="section-payroll">
+    
+                <a href="#payroll">
+    
+                    <i class="fa-solid fa-money-bill-wave"></i>
+    
+                    Payroll
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item" id="menuReports" data-target="section-reports">
+    
+                <a href="#reports">
+    
+                    <i class="fa-solid fa-chart-line"></i>
+    
+                    Reports
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item" id="menuProfile" data-target="section-profile">
+    
+                <a href="#profile">
+    
+                    <i class="fa-solid fa-user"></i>
+    
+                    Profile
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item logout" id="menuLogout">
+    
+                <a href="#" id="adminLogoutLink">
+    
+                    <i class="fa-solid fa-right-from-bracket"></i>
+    
+                    Logout
+    
+                </a>
+    
+            </li>
+    
+        </ul>
+    
+    </div>
+    
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="main">
+    
+        <header>
+    
+            <h1 id="headerTitle">Welcome Admin</h1>
+    
+            <div class="admin-profile" id="adminProfileHeader">
+                <span id="adminHeaderName">Admin User</span>
+                <img src="/static/images/admin.png" alt="Admin Profile" id="adminHeaderAvatar">
+            </div>
+    
+        </header>
+
+        <!-- ================= PANEL: DASHBOARD ================= -->
+        <section id="section-dashboard" class="content-panel active">
+        
+            <div class="cards-grid">
+            
+                <div class="stat-card" id="cardEmployees">
+                
+                    <div class="card-icon blue"><i class="fa-solid fa-users"></i></div>
+                    <div class="card-info">
+                        <h2 id="dashboardTotalEmployees">0</h2>
+                        <p>Total Employees</p>
+                    </div>
+                
+                </div>
+            
+                <div class="stat-card" id="cardPresent">
+                
+                    <div class="card-icon green"><i class="fa-solid fa-user-check"></i></div>
+                    <div class="card-info">
+                        <h2 id="dashboardPresentToday">0</h2>
+                        <p>Present Today</p>
+                    </div>
+                
+                </div>
+            
+                <div class="stat-card" id="cardLate">
+                
+                    <div class="card-icon yellow"><i class="fa-solid fa-user-clock"></i></div>
+                    <div class="card-info">
+                        <h2 id="dashboardLateToday">0</h2>
+                        <p>Late Employees</p>
+                    </div>
+                
+                </div>
+            
+                <div class="stat-card" id="cardAbsent">
+                
+                    <div class="card-icon red"><i class="fa-solid fa-user-xmark"></i></div>
+                    <div class="card-info">
+                        <h2 id="dashboardAbsentToday">0</h2>
+                        <p>Absent Today</p>
+                    </div>
+                
+                </div>
+            
+            </div>
+
+            <div class="dashboard-details">
+                <div class="details-card">
+                    <h3>Today's Attendance Status</h3>
+                    <div class="status-indicators">
+                        <div class="indicator-item">
+                            <span class="dot green"></span>
+                            <span class="label">Present Today</span>
+                            <span class="val" id="detailPresentCount">0</span>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="dot yellow"></span>
+                            <span class="label">Late Arrivals</span>
+                            <span class="val" id="detailLateCount">0</span>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="dot orange"></span>
+                            <span class="label">Half Day Status</span>
+                            <span class="val" id="detailHalfDayCount">0</span>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="dot red"></span>
+                            <span class="label">Early Leaves</span>
+                            <span class="val" id="detailEarlyLeaveCount">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quick-actions-panel">
+                    <h3>Quick Actions</h3>
+                    <div class="action-buttons">
+                        <button class="action-btn" id="actionBtnAddEmployee"><i class="fa-solid fa-user-plus"></i> Add Employee</button>
+                        <button class="action-btn" id="actionBtnCheckAttendance"><i class="fa-solid fa-calendar-check"></i> Check Attendance</button>
+                        <button class="action-btn" id="actionBtnManagePayroll"><i class="fa-solid fa-wallet"></i> Manage Payroll</button>
+                    </div>
+                </div>
+            </div>
+        
+        </section>
+
+        <!-- ================= PANEL: CREATE EMPLOYEE ================= -->
+        <section id="section-create-employee" class="content-panel">
+            
+            <div class="form-container">
+                <h2>Register New Employee</h2>
+                <p class="subtitle">Complete the fields below to add a new employee. An email with password details will be generated.</p>
+                
+                <form id="createEmployeeForm" class="styled-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="empFullName"><i class="fa-solid fa-user"></i> Full Name</label>
+                            <input type="text" id="empFullName" placeholder="e.g. John Doe" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="empEmail"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                            <input type="email" id="empEmail" placeholder="e.g. john@company.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="empPhone"><i class="fa-solid fa-phone"></i> Phone Number</label>
+                            <input type="tel" id="empPhone" placeholder="e.g. 9876543210" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="empDepartment"><i class="fa-solid fa-building"></i> Department</label>
+                            <input type="text" id="empDepartment" placeholder="e.g. Engineering" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="empDesignation"><i class="fa-solid fa-id-badge"></i> Designation</label>
+                            <input type="text" id="empDesignation" placeholder="e.g. Software Engineer" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="empSalary"><i class="fa-solid fa-money-bill"></i> Monthly Base Salary (₹)</label>
+                            <input type="number" id="empSalary" placeholder="e.g. 50000" min="0" required>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn" id="btnSubmitCreateEmployee">Create Employee Account</button>
+                </form>
+                
+                <div id="createEmployeeMessage" class="form-message"></div>
+            </div>
+
+            <!-- SUCCESS DIALOG POPUP -->
+            <div id="createSuccessModal" class="modal">
+                <div class="modal-content text-center">
+                    <div class="success-icon"><i class="fa-solid fa-circle-check"></i></div>
+                    <h2>Employee Registered Successfully!</h2>
+                    <p>The employee profile has been established.</p>
+                    <div class="credential-box">
+                        <p><strong>Employee ID:</strong> <span id="successEmpId">N/A</span></p>
+                        <p><strong>Temporary Password:</strong> <span id="successTempPassword">N/A</span></p>
+                        <small>Write down these credentials. They have also been sent via email.</small>
+                    </div>
+                    <button class="close-modal-btn" id="btnConfirmCloseSuccess">OK, Got It</button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ================= PANEL: EMPLOYEES LIST ================= -->
+        <section id="section-employees" class="content-panel">
+            <div class="panel-header">
+                <h2>Manage Active Employees</h2>
+                <div class="search-bar">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="employeeSearchInput" placeholder="Search employees by name, ID or department...">
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="employeesTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Department</th>
+                            <th>Designation</th>
+                            <th>Salary</th>
+                            <th>Face Scan</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="employeesTableBody">
+                        <!-- Dynamic content -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- EDIT EMPLOYEE MODAL -->
+            <div id="editEmployeeModal" class="modal">
+                <div class="modal-content">
+                    <span class="close" id="btnCloseEditModal">&times;</span>
+                    <h2>Update Employee Details</h2>
+                    <form id="editEmployeeForm" class="styled-form">
+                        <input type="hidden" id="editEmpIdHidden">
+                        <div class="form-group">
+                            <label for="editEmpFullName">Full Name</label>
+                            <input type="text" id="editEmpFullName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="editEmpPhone">Phone Number</label>
+                            <input type="tel" id="editEmpPhone" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="editEmpDepartment">Department</label>
+                            <input type="text" id="editEmpDepartment" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="editEmpDesignation">Designation</label>
+                            <input type="text" id="editEmpDesignation" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="editEmpSalary">Salary</label>
+                            <input type="number" id="editEmpSalary" required>
+                        </div>
+                        <div class="form-group checkbox">
+                            <label for="editEmpActive">
+                                <input type="checkbox" id="editEmpActive">
+                                Account Active
+                            </label>
+                        </div>
+                        <button type="submit" class="submit-btn" id="btnUpdateEmployeeSubmit">Save Updates</button>
+                    </form>
+                    <div id="editEmployeeMessage" class="form-message"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PANEL: ATTENDANCE LOGS ================= -->
+        <section id="section-attendance" class="content-panel">
+            <div class="panel-header">
+                <h2>Daily Attendance logs</h2>
+                <button class="action-btn" id="btnRefreshAttendance"><i class="fa-solid fa-rotate"></i> Refresh Logs</button>
+            </div>
+
+            <div class="table-container">
+                <table id="attendanceTable">
+                    <thead>
+                        <tr>
+                            <th>Emp ID</th>
+                            <th>Employee Name</th>
+                            <th>Date</th>
+                            <th>Check-In</th>
+                            <th>Check-Out</th>
+                            <th>Working Hours</th>
+                            <th>Verification Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceTableBody">
+                        <!-- Dynamic Content -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ================= PANEL: PAYROLL ================= -->
+        <section id="section-payroll" class="content-panel">
+            <div class="panel-header">
+                <h2>Payroll Management</h2>
+            </div>
+            
+            <div class="payroll-grid">
+                <div class="form-container">
+                    <h3>Generate Monthly Salary Slip</h3>
+                    <form id="payrollGenerateForm" class="styled-form">
+                        <div class="form-group">
+                            <label for="payrollEmployeeSelect"><i class="fa-solid fa-user"></i> Select Employee</label>
+                            <select id="payrollEmployeeSelect" required>
+                                <option value="">-- Choose Employee --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="payrollMonth"><i class="fa-solid fa-calendar"></i> Month</label>
+                            <select id="payrollMonth" required>
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="payrollYear"><i class="fa-solid fa-clock-rotate-left"></i> Year</label>
+                            <select id="payrollYear" required>
+                                <option value="2026">2026</option>
+                                <option value="2027">2027</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="submit-btn" id="btnGeneratePayroll"><i class="fa-solid fa-file-invoice-dollar"></i> Generate Payroll</button>
+                    </form>
+                    <div id="payrollMessage" class="form-message"></div>
+                </div>
+
+                <div class="payroll-slip-container" id="payrollSlipDisplay">
+                    <h3>Salary Details</h3>
+                    <div class="empty-state" id="payrollSlipEmpty">
+                        <i class="fa-solid fa-receipt"></i>
+                        <p>Generate payroll details for an employee to preview the receipt slip here.</p>
+                    </div>
+                    <div class="slip-details hidden" id="payrollSlipContent">
+                        <div class="slip-header">
+                            <h4>AI FACE ATTENDANCE SYSTEM</h4>
+                            <p>Salary slip: <span id="slipMonthYear">N/A</span></p>
+                        </div>
+                        <div class="slip-body">
+                            <div class="slip-row"><span>Employee ID:</span><strong id="slipEmpId">N/A</strong></div>
+                            <div class="slip-row"><span>Basic Base Salary:</span><strong id="slipBasic">₹0</strong></div>
+                            <div class="slip-row"><span>Present Days:</span><strong id="slipPresent">0</strong></div>
+                            <div class="slip-row"><span>Late Check-ins:</span><strong id="slipLate">0</strong></div>
+                            <div class="slip-row"><span>Half Days:</span><strong id="slipHalfDay">0</strong></div>
+                            <div class="slip-row"><span>Absent Days:</span><strong id="slipAbsent">0</strong></div>
+                            <div class="divider"></div>
+                            <div class="slip-row text-success"><span>Deductions:</span><strong id="slipDeduction">-₹0</strong></div>
+                            <div class="slip-row text-success"><span>Bonus Incentives:</span><strong id="slipBonus">+₹0</strong></div>
+                            <div class="divider"></div>
+                            <div class="slip-row total"><span>Net Take-home:</span><strong id="slipNet">₹0</strong></div>
+                        </div>
+                        <a href="#" target="_blank" class="download-slip-btn" id="slipDownloadBtn"><i class="fa-solid fa-file-pdf"></i> Download Official PDF</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PANEL: REPORTS ================= -->
+        <section id="section-reports" class="content-panel">
+            <h2>Attendance & Compliance Reports</h2>
+            <p class="subtitle">Real-time attendance analysis metrics across department operations.</p>
+            
+            <div class="reports-grid">
+                <div class="metric-report-card">
+                    <h3>Overall Present Attendance Compliance</h3>
+                    <div class="circular-progress-container">
+                        <div class="custom-progress" id="attendanceRateProgress" style="background: conic-gradient(#10B981 0%, #1E293B 0%);">
+                            <div class="progress-inner">
+                                <span id="attendanceRateVal">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="caption">Goal is 95% compliance rate daily.</p>
+                </div>
+
+                <div class="metric-report-card">
+                    <h3>Average Punctuality Rating</h3>
+                    <div class="circular-progress-container">
+                        <div class="custom-progress" id="punctualityRateProgress" style="background: conic-gradient(#3B82F6 0%, #1E293B 0%);">
+                            <div class="progress-inner">
+                                <span id="punctualityRateVal">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="caption">Represents logs without late flags.</p>
+                </div>
+            </div>
+
+            <div class="details-card reports-breakdown" style="margin-top: 30px;">
+                <h3>Compliance Details Breakdown</h3>
+                <div class="indicator-item">
+                    <span class="label">Total Records Evaluated</span>
+                    <span class="val" id="reportTotalRecords">0</span>
+                </div>
+                <div class="indicator-item">
+                    <span class="label">Punctual Check-Ins</span>
+                    <span class="val" id="reportPunctualCount">0</span>
+                </div>
+                <div class="indicator-item">
+                    <span class="label">Average Working Hours</span>
+                    <span class="val" id="reportAvgHours">0 hrs</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PANEL: PROFILE ================= -->
+        <section id="section-profile" class="content-panel">
+            <div class="form-container">
+                <h2>Admin Profile Settings</h2>
+                <div class="profile-card-details">
+                    <div class="profile-avatar-large">
+                        <img src="/static/images/admin.png" alt="Admin large avatar">
+                    </div>
+                    <div class="profile-fields">
+                        <div class="profile-field">
+                            <label>Designation Role</label>
+                            <p>Administrator</p>
+                        </div>
+                        <div class="profile-field">
+                            <label>Full Username</label>
+                            <p id="profileAdminName">Administrator</p>
+                        </div>
+                        <div class="profile-field">
+                            <label>Registered Email</label>
+                            <p id="profileAdminEmail">admin@company.com</p>
+                        </div>
+                    </div>
+                </div>
+                <button class="submit-btn" id="btnAdminLogoutAction" style="background: #EF4444; margin-top: 30px;"><i class="fa-solid fa-right-from-bracket"></i> Sign Out of System</button>
+            </div>
+        </section>
+        
+    </div>
+
+</div>
+
+<script src="/static/js/admin.js"></script>
+
+</body>
+
+</html>

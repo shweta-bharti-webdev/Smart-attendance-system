@@ -1,8 +1,78 @@
-venv/
+# =========================
+# Python
+# =========================
 __pycache__/
-*.pyc   
+*.py[cod]
 *.pyo
-*.db
-*.sqlite3
+*.pyd
+
+# =========================
+# Virtual Environment
+# =========================
+venv/
+env/
+.venv/
+
+# =========================
+# Environment Variables
+# =========================
 .env
 
+# =========================
+# Config Files (contains secrets)
+# =========================
+config.py
+
+# =========================
+# IDE
+# =========================
+.vscode/
+.idea/
+
+# =========================
+# OS Files
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# Logs
+# =========================
+*.log
+
+# =========================
+# SQLite Database (optional)
+# =========================
+*.db
+*.sqlite3
+
+# =========================
+# AI Face Images
+# =========================
+storage/faces/
+
+# Temporary attendance images
+temp_*.jpg
+
+# Embedding files
+*.npy
+
+# =========================
+# Python cache
+# =========================
+.pytest_cache/
+.mypy_cache/
+.coverage
+
+# =========================
+# Build
+# =========================
+dist/
+build/
+*.egg-info/
+
+# =========================
+# Node (if React frontend exists)
+# =========================
+node_modules/
+dist/

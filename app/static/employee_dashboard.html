@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Employee Dashboard | AI Face Attendance System</title>
+
+    <link rel="stylesheet"
+          href="/static/css/employee.css">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+          
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet">
+
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <!-- ================= SIDEBAR ================= -->
+    <div class="sidebar">
+    
+        <div class="logo" id="sidebarLogo">
+    
+            <i class="fa-solid fa-user-check"></i>
+    
+            <span>Employee Hub</span>
+    
+        </div>
+    
+        <ul id="sidebarMenu">
+    
+            <li class="nav-item active" id="menuDashboard" data-target="section-dashboard">
+    
+                <a href="#dashboard">
+    
+                    <i class="fa-solid fa-house"></i>
+    
+                    Dashboard
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item" id="menuMarkAttendance" data-target="section-attendance">
+    
+                <a href="#attendance">
+    
+                    <i class="fa-solid fa-camera"></i>
+    
+                    Mark Attendance
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item" id="menuRegisterFace" data-target="section-register-face">
+    
+                <a href="#register-face">
+    
+                    <i class="fa-solid fa-face-viewfinder"></i>
+    
+                    Face Registration
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item" id="menuPayroll" data-target="section-payroll">
+    
+                <a href="#payroll">
+    
+                    <i class="fa-solid fa-file-invoice-dollar"></i>
+    
+                    My Payroll
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item" id="menuProfile" data-target="section-profile">
+    
+                <a href="#profile">
+    
+                    <i class="fa-solid fa-user"></i>
+    
+                    My Profile
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item" id="menuSettings" data-target="section-settings">
+    
+                <a href="#settings">
+    
+                    <i class="fa-solid fa-key"></i>
+    
+                    Change Password
+    
+                </a>
+    
+            </li>
+    
+            <li class="nav-item logout" id="menuLogout">
+    
+                <a href="#" id="employeeLogoutLink">
+    
+                    <i class="fa-solid fa-right-from-bracket"></i>
+    
+                    Logout
+    
+                </a>
+    
+            </li>
+    
+        </ul>
+    
+    </div>
+    
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="main">
+    
+        <header>
+    
+            <h1 id="headerTitle">Welcome Back</h1>
+    
+            <div class="employee-profile" id="empProfileHeader">
+                <span id="employeeHeaderName">Employee Name</span>
+                <div class="avatar-placeholder" id="empHeaderAvatar"><i class="fa-solid fa-user-tie"></i></div>
+            </div>
+    
+        </header>
+
+        <!-- ================= PANEL: DASHBOARD ================= -->
+        <section id="section-dashboard" class="content-panel active">
+        
+            <div class="welcome-banner">
+                <div class="welcome-text">
+                    <h2 id="welcomeGreeting">Hello, Employee!</h2>
+                    <p>Make sure to record your attendance check-in and check-out logs daily.</p>
+                </div>
+                <div class="date-time-widget">
+                    <h3 id="widgetTime">00:00:00</h3>
+                    <p id="widgetDate">Loading Date...</p>
+                </div>
+            </div>
+
+            <div class="dashboard-cards">
+                <div class="info-card">
+                    <h3>Employee Details</h3>
+                    <div class="details-list">
+                        <div class="detail-row"><span>ID:</span><strong id="dashEmpId">N/A</strong></div>
+                        <div class="detail-row"><span>Department:</span><strong id="dashEmpDept">N/A</strong></div>
+                        <div class="detail-row"><span>Designation:</span><strong id="dashEmpDesg">N/A</strong></div>
+                        <div class="detail-row"><span>Biometric Setup:</span><strong id="dashEmpBio">Not Configured</strong></div>
+                    </div>
+                </div>
+
+                <div class="attendance-status-card">
+                    <h3>Today's Status</h3>
+                    <div class="status-summary text-center">
+                        <div class="status-icon" id="statusBadgeContainer"><i class="fa-solid fa-calendar-minus"></i></div>
+                        <h4 id="todayAttendanceStatus">Not Checked In</h4>
+                        <div class="status-sub-details">
+                            <p>Check-In: <span id="todayCheckInTime">--:--</span></p>
+                            <p>Check-Out: <span id="todayCheckOutTime">--:--</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quick-actions-panel" style="margin-top: 30px;">
+                <h3>Quick Actions</h3>
+                <div class="action-buttons horizontal">
+                    <button class="action-btn" id="quickBtnCheckIn"><i class="fa-solid fa-clock"></i> Go to Attendance Portal</button>
+                    <button class="action-btn" id="quickBtnRegisterFace"><i class="fa-solid fa-face-viewfinder"></i> Register Biometrics</button>
+                    <button class="action-btn" id="quickBtnViewSalary"><i class="fa-solid fa-file-pdf"></i> View Payroll History</button>
+                </div>
+            </div>
+        
+        </section>
+
+        <!-- ================= PANEL: ATTENDANCE CHECK-IN ================= -->
+        <section id="section-attendance" class="content-panel">
+            
+            <div class="attendance-portal-grid">
+                
+                <div class="camera-container">
+                    <h3>Biometric Camera Verification</h3>
+                    <p class="subtitle">Center your face in the box. Facial verification and GPS coordinates are checked simultaneously.</p>
+                    
+                    <div class="camera-viewport">
+                        <video id="webcamStream" autoplay playsinline class="hidden"></video>
+                        <canvas id="snapshotCanvas" class="hidden"></canvas>
+                        <div class="camera-placeholder" id="cameraPlaceholder">
+                            <i class="fa-solid fa-video-slash"></i>
+                            <p>Webcam stream is currently inactive.</p>
+                            <button class="action-btn" id="btnStartCamera"><i class="fa-solid fa-video"></i> Activate Camera</button>
+                        </div>
+                    </div>
+
+                    <div class="camera-controls">
+                        <button class="action-btn hidden" id="btnCaptureSnapshot"><i class="fa-solid fa-camera"></i> Capture Selfie</button>
+                        <button class="action-btn hidden" id="btnRetakeSnapshot" style="background: #475569;"><i class="fa-solid fa-arrow-rotate-left"></i> Retake Snapshot</button>
+                    </div>
+                </div>
+
+                <div class="verification-details-panel">
+                    <h3>Location & Action Controls</h3>
+                    
+                    <div class="geo-status-box" id="geoStatusBox">
+                        <div class="geo-icon"><i class="fa-solid fa-location-crosshairs"></i></div>
+                        <div class="geo-text">
+                            <h4>GPS Geolocation Status</h4>
+                            <p id="geoCoordinateText">Fetching coordinates...</p>
+                        </div>
+                    </div>
+
+                    <div class="check-actions-box">
+                        <button class="submit-btn" id="btnCheckInAction" disabled>
+                            <i class="fa-solid fa-arrow-right-to-bracket"></i> Check-In Verification
+                        </button>
+                        <button class="submit-btn" id="btnCheckOutAction" style="background: #F59E0B; margin-top: 15px;">
+                            <i class="fa-solid fa-arrow-right-from-bracket"></i> Check-Out Exit
+                        </button>
+                    </div>
+
+                    <div id="attendanceMessage" class="form-message"></div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ================= PANEL: REGISTER FACE ================= -->
+        <section id="section-register-face" class="content-panel">
+            <div class="form-container" style="max-width: 1000px;">
+                <h2>Register Facial Recognition Profile</h2>
+                <p class="subtitle">Complete exactly 5 selfie photos from different angles (Front, Left, Right, Smiling, Looking Up) to train the AI scanner model.</p>
+                
+                <div class="face-registration-grid">
+                    <div class="registration-camera">
+                        <div class="camera-viewport-small">
+                            <video id="regWebcamStream" autoplay playsinline class="hidden"></video>
+                            <canvas id="regSnapshotCanvas" class="hidden"></canvas>
+                            <div class="camera-placeholder" id="regCameraPlaceholder">
+                                <i class="fa-solid fa-video-slash"></i>
+                                <p>Webcam stream is inactive.</p>
+                                <button class="action-btn" id="btnStartRegCamera"><i class="fa-solid fa-video"></i> Start Camera</button>
+                            </div>
+                        </div>
+                        <div class="registration-controls" style="margin-top: 15px; text-align: center;">
+                            <button class="action-btn hidden" id="btnCaptureRegAngle"><i class="fa-solid fa-camera"></i> Capture Snap</button>
+                            <button class="action-btn hidden" id="btnResetRegCaptures" style="background: #EF4444;"><i class="fa-solid fa-trash"></i> Reset Captures</button>
+                        </div>
+                    </div>
+
+                    <div class="captures-summary">
+                        <h3>Captured Images (<span id="capturedAngleCount">0</span>/5)</h3>
+                        <div class="thumbnails-grid" id="thumbnailsContainer">
+                            <div class="thumb-slot empty" data-index="0"><span>Angle 1</span></div>
+                            <div class="thumb-slot empty" data-index="1"><span>Angle 2</span></div>
+                            <div class="thumb-slot empty" data-index="2"><span>Angle 3</span></div>
+                            <div class="thumb-slot empty" data-index="3"><span>Angle 4</span></div>
+                            <div class="thumb-slot empty" data-index="4"><span>Angle 5</span></div>
+                        </div>
+                        
+                        <button class="submit-btn" id="btnUploadFaceRegister" style="margin-top: 30px;" disabled>
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Train AI Recognition Model
+                        </button>
+                        
+                        <div id="regFaceMessage" class="form-message"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PANEL: PAYROLL ================= -->
+        <section id="section-payroll" class="content-panel">
+            <div class="panel-header">
+                <h2>My Payroll History</h2>
+            </div>
+
+            <div class="table-container">
+                <table id="payrollTable">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Year</th>
+                            <th>Base Salary</th>
+                            <th>Present Days</th>
+                            <th>Absences</th>
+                            <th>Deductions</th>
+                            <th>Bonuses</th>
+                            <th>Net Payout</th>
+                            <th>Receipt</th>
+                        </tr>
+                    </thead>
+                    <tbody id="payrollTableBody">
+                        <!-- Dynamic Content -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ================= PANEL: MY PROFILE ================= -->
+        <section id="section-profile" class="content-panel">
+            <div class="form-container">
+                <h2>My Personal Profile Details</h2>
+                <div class="profile-card-details">
+                    <div class="profile-avatar-large">
+                        <div class="avatar-placeholderlarge"><i class="fa-solid fa-user-tie"></i></div>
+                    </div>
+                    <div class="profile-fields">
+                        <div class="profile-field">
+                            <label>Employee Identifier (ID)</label>
+                            <p id="profileEmpId">N/A</p>
+                        </div>
+                        <div class="profile-field">
+                            <label>Full Name</label>
+                            <p id="profileEmpName">N/A</p>
+                        </div>
+                        <div class="profile-field">
+                            <label>Registered Email</label>
+                            <p id="profileEmpEmail">N/A</p>
+                        </div>
+                        <div class="profile-field">
+                            <label>Contact Phone</label>
+                            <p id="profileEmpPhone">N/A</p>
+                        </div>
+                        <div class="profile-field">
+                            <label>Department Office</label>
+                            <p id="profileEmpDept">N/A</p>
+                        </div>
+                        <div class="profile-field">
+                            <label>Assigned Designation</label>
+                            <p id="profileEmpDesg">N/A</p>
+                        </div>
+                        <div class="profile-field">
+                            <label>Active monthly Contract</label>
+                            <p id="profileEmpSalary">₹0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PANEL: CHANGE PASSWORD ================= -->
+        <section id="section-settings" class="content-panel">
+            <div class="form-container">
+                <h2>Modify Account Password</h2>
+                <p class="subtitle">Complete fields below to reset your password details securely.</p>
+                
+                <form id="changePasswordForm" class="styled-form">
+                    <div class="form-group">
+                        <label for="changeOldPassword"><i class="fa-solid fa-lock"></i> Current/Temporary Password</label>
+                        <input type="password" id="changeOldPassword" placeholder="Enter current password" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="changeNewPassword"><i class="fa-solid fa-key"></i> New Password</label>
+                        <input type="password" id="changeNewPassword" placeholder="Enter new password" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="changeConfirmNewPassword"><i class="fa-solid fa-key"></i> Confirm New Password</label>
+                        <input type="password" id="changeConfirmNewPassword" placeholder="Re-enter new password" required>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn" id="btnSubmitChangePassword">Update Password Credentials</button>
+                </form>
+                
+                <div id="changePasswordMessage" class="form-message"></div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- FORCE CHANGE PASSWORD MODAL OVERLAY (FOR FIRST LOGIN) -->
+    <div id="forcePasswordResetModal" class="modal">
+        <div class="modal-content">
+            <div class="text-center">
+                <div class="success-icon" style="color: #F59E0B;"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <h2>Security Credentials Reset Required</h2>
+                <p style="margin-bottom: 25px; color: #CBD5E1;">This is your first login. You must update your temporary credentials before using the system features.</p>
+            </div>
+            
+            <form id="forceChangePasswordForm" class="styled-form">
+                <div class="form-group">
+                    <label for="forceOldPassword">Temporary Password</label>
+                    <input type="password" id="forceOldPassword" placeholder="Enter temporary password" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="forceNewPassword">Secure New Password</label>
+                    <input type="password" id="forceNewPassword" placeholder="Enter secure new password" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="forceConfirmNewPassword">Confirm New Password</label>
+                    <input type="password" id="forceConfirmNewPassword" placeholder="Confirm secure new password" required>
+                </div>
+                
+                <button type="submit" class="submit-btn" id="btnForceSubmitChangePassword" style="background: #F59E0B;">Save New Password</button>
+            </form>
+            
+            <div id="forcePasswordMessage" class="form-message"></div>
+        </div>
+    </div>
+
+</div>
+
+<script src="/static/js/employee.js"></script>
+
+</body>
+
+</html>
