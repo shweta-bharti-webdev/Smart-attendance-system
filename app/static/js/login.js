@@ -1,179 +1,92 @@
-// =============================
-// BASE URL
-// =============================
+/* ================================================================
+   login.js — Login & Role Auth Logic
+   ================================================================ */
 
-const BASE_URL = "http://127.0.0.1:8000";
+document.addEventListener('DOMContentLoaded', () => {
 
-// =============================
-// ELEMENTS
-// =============================
+  // Redirect if already logged in
+  Auth.redirectIfLoggedIn();
 
-const loginForm = document.getElementById("loginForm");
+  /* ── Elements ── */
+  const form     = document.getElementById('loginForm');
+  const emailIn  = document.getElementById('loginEmail');
+  const passIn   = document.getElementById('loginPassword');
+  const btnLogin = document.getElementById('btnLogin');
+  const msgEl    = document.getElementById('loginMessage');
+  const eyeBtn   = document.getElementById('eyeToggle');
 
-const email = document.getElementById("email");
+  /* ── Password visibility toggle ── */
+  eyeBtn.addEventListener('click', () => {
+    const isPass = passIn.type === 'password';
+    passIn.type = isPass ? 'text' : 'password';
+    eyeBtn.className = `fa-solid ${isPass ? 'fa-eye-slash' : 'fa-eye'} eye-toggle`;
+  });
 
-const password = document.getElementById("password");
+  /* ── Show message helper ── */
+  function showMsg(msg, type = 'error') {
+    msgEl.textContent = msg;
+    msgEl.className = `auth-message show ${type}`;
+  }
+  function hideMsg() {
+    msgEl.className = 'auth-message';
+  }
 
-const message = document.getElementById("message");
-
-const togglePassword = document.getElementById("togglePassword");
-
-// =============================
-// SHOW / HIDE PASSWORD
-// =============================
-
-togglePassword.addEventListener("click", () => {
-
-    if (password.type === "password") {
-
-        password.type = "text";
-
-        togglePassword.innerHTML =
-            '<i class="fa-solid fa-eye-slash"></i>';
-
-    }
-
-    else {
-
-        password.type = "password";
-
-        togglePassword.innerHTML =
-            '<i class="fa-solid fa-eye"></i>';
-
-    }
-
-});
-
-// =============================
-// LOGIN
-// =============================
-
-loginForm.addEventListener("submit", async function (e) {
-
+  /* ── Form Submit ── */
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    hideMsg();
 
-    message.innerHTML = "";
+    const email    = emailIn.value.trim();
+    const password = passIn.value.trim();
+    const role     = document.querySelector('input[name="role"]:checked').value;
 
-    const role =
-        document.querySelector(
-            'input[name="role"]:checked'
-        ).value;
-
-    const loginData = {
-
-        email: email.value,
-
-        password: password.value
-
-    };
-
-    let endpoint = "";
-
-    if (role === "admin") {
-
-        endpoint = "/admin/login";
-
+    if (!email || !password) {
+      showMsg('Please fill in all fields.');
+      return;
     }
 
-    else {
-
-        endpoint = "/employee/login";
-
-    }
+    setButtonLoading(btnLogin, true);
 
     try {
+      let data;
 
-        const response = await fetch(
+      if (role === 'admin') {
+        data = await API.adminLogin({ email, password });
+      } else {
+        data = await API.employeeLogin({ email, password });
+      }
 
-            BASE_URL + endpoint,
+      if (!data || !data.access_token) {
+        showMsg('Login failed. Invalid response from server.');
+        return;
+      }
 
-            {
+      // Save session
+      if (role === 'admin') {
+        Auth.saveSession(data.access_token, 'admin', null, 'Administrator', email);
+        Toast.success('Login successful! Redirecting...');
+        setTimeout(() => { window.location.href = '/admin_dashboard.html'; }, 800);
+      } else {
+        // Employee login returns employee_id in response
+        const empId = data.employee_id || email;
+        const name  = data.full_name   || data.name || 'Employee';
+        Auth.saveSession(data.access_token, 'employee', empId, name, email);
+        Toast.success('Login successful! Redirecting...');
+        setTimeout(() => { window.location.href = '/employee_dashboard.html'; }, 800);
+      }
 
-                method: "POST",
-
-                headers: {
-
-                    "Content-Type":
-                        "application/json"
-
-                },
-
-                body: JSON.stringify(loginData)
-
-            }
-
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-
-            message.innerHTML =
-                data.detail || "Login Failed";
-
-            return;
-
-        }
-
-        // ======================
-        // SAVE TOKEN
-        // ======================
-
-        localStorage.setItem(
-
-            "token",
-
-            data.access_token
-
-        );
-
-        localStorage.setItem(
-
-            "role",
-
-            role
-
-        );
-
-        if (role === "employee" && data.first_login !== undefined) {
-
-            localStorage.setItem(
-
-                "first_login",
-
-                data.first_login ? "true" : "false"
-
-            );
-
-        }
-
-        // ======================
-        // REDIRECT
-        // ======================
-
-        if (role === "admin") {
-
-            window.location.href =
-                "admin_dashboard.html";
-
-        }
-
-        else {
-
-            window.location.href =
-                "employee_dashboard.html";
-
-        }
-
+    } catch (err) {
+      showMsg(err.message || 'Login failed. Please check your credentials.');
+    } finally {
+      setButtonLoading(btnLogin, false, '<i class="fa-solid fa-right-to-bracket"></i> Sign In');
     }
+  });
 
-    catch (error) {
-
-        console.log(error);
-
-        message.innerHTML =
-            "Unable to connect to server.";
-
-    }
+  /* ── Enter key support ── */
+  [emailIn, passIn].forEach(el => {
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') form.dispatchEvent(new Event('submit'));
+    });
+  });
 
 });

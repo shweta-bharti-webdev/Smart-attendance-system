@@ -10,7 +10,7 @@ from app.services.auth import  (
     create_access_token
 )
 from app.services.admin_dashboard_service import employee_attendance, get_dashboard, attendance_list
-
+from app.services.dashboard_service import get_dashboard_summary as admin_dashboard
 
 router = APIRouter(
     prefix="/admin",
@@ -126,3 +126,4 @@ def employee_history(
         employee_id
 
     )
+

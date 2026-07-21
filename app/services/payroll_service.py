@@ -1,11 +1,15 @@
 from calendar import monthrange
 from datetime import datetime, date
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models.employee import Employee
 from app.models.attendance import Attendance
 from app.models.payroll import Payroll
+from app.models.leave import Leave
+from app.services.audit_service import create_audit_log
+from app.services.pdf_service import generate_salary_slip
+
 
 def calculate_salary(
     basic_salary,
@@ -31,133 +35,198 @@ def calculate_salary(
 
     return round(deduction, 2), round(net_salary, 2)
 
+
 def generate_payroll(
-    db: Session,
-    employee_id: str,
-    month: int,
-    year: int
+    db,
+    employee_id,
+    month,
+    year
 ):
 
-    employee = (
-        db.query(Employee)
-        .filter(
-            Employee.employee_id == employee_id
-        )
-        .first()
-    )
+
+    employee = db.query(
+        Employee
+    ).options(
+        joinedload(Employee.department)
+    ).filter(
+        Employee.employee_id == employee_id
+    ).first()
+
 
     if not employee:
-        return None, "Employee not found."
-    
-    existing_payroll = (
-    db.query(Payroll)
-    .filter(
-        Payroll.employee_id == employee_id,
-        Payroll.month == month,
-        Payroll.year == year
-    )
-    .first()
-)
+        return None, "Employee not found"
 
-    if existing_payroll:
-        return None, "Payroll already generated for this month."
 
-    from datetime import date
 
-    attendance = (
-    db.query(Attendance)
-    .filter(
+    # Total Working Days
+
+    present_days = db.query(
+        Attendance
+    ).filter(
+
         Attendance.employee_id == employee_id,
-        Attendance.attendance_date >= date(year, month, 1),
-        Attendance.attendance_date < date(
-            year + (month // 12),
-            (month % 12) + 1,
-            1
+
+        Attendance.attendance_status.in_(
+            [
+                "Present",
+                "Late"
+            ]
         )
+
+    ).count()
+
+
+
+    absent_days = db.query(
+        Attendance
+    ).filter(
+
+        Attendance.employee_id == employee_id,
+
+        Attendance.attendance_status=="Absent"
+
+    ).count()
+
+
+
+    leave_days = db.query(
+        Leave
+    ).filter(
+
+        Leave.employee_id == employee_id,
+
+        Leave.status=="Approved"
+
+    ).count()
+
+
+
+    late_count = db.query(
+        Attendance
+    ).filter(
+
+        Attendance.employee_id == employee_id,
+
+        Attendance.late_minutes > 0
+
+    ).count()
+
+
+
+    overtime = db.query(
+        Attendance
+    ).filter(
+
+        Attendance.employee_id == employee_id
+
+    ).with_entities(
+        Attendance.working_hours
+    ).all()
+
+
+
+    overtime_hours = 0
+
+
+    for hour in overtime:
+
+        if hour[0] and hour[0] > 9:
+
+            overtime_hours += hour[0]-9
+
+
+
+    # Salary Calculation
+
+    monthly_salary = employee.salary
+
+
+    per_day_salary = (
+        monthly_salary / 30
     )
-    .all()
-)
 
-    present = 0
-    late = 0
-    half_day = 0
-    absent = 0
 
-    for record in attendance:
-
-        if record.status == "Present":
-            present += 1
-
-        elif record.status == "Late":
-            late += 1
-            present += 1
-
-        elif record.status == "Half Day":
-            half_day += 1
-
-        elif record.status == "Absent":
-            absent += 1
-
-        elif record.status == "Leave":
-            present += 1
-
-    total_days = monthrange(
-        year,
-        month
-    )[1]
-
-    deduction, net_salary = calculate_salary(
-    basic_salary=employee.salary,
-    present=present,
-    half_day=half_day,
-    absent=absent,
-    total_days=total_days
+    deduction = (
+        absent_days * per_day_salary
     )
 
-    bonus = 0
 
-    net_salary += bonus
+    late_deduction = (
+        late_count * 50
+    )
+
+
+    total_deduction = (
+        deduction +
+        late_deduction
+    )
+
+
+
+    net_salary = (
+        monthly_salary -
+        total_deduction
+    )
+
 
     payroll = Payroll(
 
-        employee_id=employee.employee_id,
+        employee_id=employee_id,
 
         month=month,
 
         year=year,
 
-        basic_salary=employee.salary,
+        basic_salary=monthly_salary,
 
-        present_days=present,
+        present_days=present_days,
 
-        late_days=late,
+        absent_days=absent_days,
 
-        half_days=half_day,
+        leave_days=leave_days,
 
-        absent_days=absent,
+        late_count=late_count,
 
-        deduction=deduction,
+        overtime_hours=overtime_hours,
+
+        deductions=total_deduction,
 
         bonus=0,
 
-        net_salary=net_salary
+        net_salary=net_salary,
+
+        generated_date=date.today()
 
     )
+
 
     db.add(payroll)
 
     db.commit()
+    
+    # Generate PDF Salary Slip
+    try:
+        generate_salary_slip(payroll, employee)
+    except Exception as e:
+        print(f"Warning: Could not generate PDF for {employee.employee_id}: {e}")
+    
+    create_audit_log(
+
+    db,
+
+    "ADMIN",
+
+    "Admin",
+
+    "Generate",
+
+    "Payroll",
+
+    f"Generated Salary Slip for {employee.employee_id}"
+
+    )
 
     db.refresh(payroll)
 
-    try:
-        from app.services.pdf_service import generate_salary_slip
-
-        generate_salary_slip(
-            payroll,
-            employee
-        )
-    except Exception:
-        pass
 
     return payroll, None

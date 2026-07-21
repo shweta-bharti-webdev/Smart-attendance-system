@@ -5,8 +5,11 @@ from sqlalchemy.orm import Session
 import os
 
 from app.database import get_db
-from app.services.payroll_service import generate_payroll
+from app.models.employee import Employee
 from app.models.payroll import Payroll
+from app.services.payroll_service import generate_payroll
+from app.services.pdf_service import generate_salary_slip
+from app.services.payroll_calculation_service import calculate_salary
 
 router = APIRouter(
     prefix="/payroll",
@@ -45,15 +48,17 @@ def generate_employee_payroll(
         "year": payroll.year,
         "basic_salary": payroll.basic_salary,
         "present_days": payroll.present_days,
-        "late_days": payroll.late_days,
-        "half_days": payroll.half_days,
+        "late_days": payroll.late_count,
+        "late_count": payroll.late_count,
+        "half_days": 0,
         "absent_days": payroll.absent_days,
-        "deduction": payroll.deduction,
+        "leave_days": payroll.leave_days,
+        "deduction": payroll.deductions,
+        "deductions": payroll.deductions,
         "bonus": payroll.bonus,
         "net_salary": payroll.net_salary,
         "salary_slip": f"pdfs/{payroll.employee_id}_{payroll.month}_{payroll.year}.pdf"
     }
-
 # -----------------------------
 # Get Payroll History
 # -----------------------------
@@ -102,4 +107,15 @@ def download_salary_slip(
         path=filepath,
         media_type="application/pdf",
         filename=filename
+    )
+
+@router.get("/calculate/{employee_id}")
+def calculate(
+    employee_id: str,
+    db: Session = Depends(get_db)
+):
+
+    return calculate_salary(
+        db,
+        employee_id
     )

@@ -1,140 +1,98 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
-    <meta charset="UTF-8">
-
-    <meta name="viewport"
-        content="width=device-width, initial-scale=1.0">
-
-    <title>Admin Registration | AI Face Attendance System</title>
-
-    <link rel="stylesheet" href="/static/css/login.css">
-
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet">
-
-    <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
-
-    <style>
-        .login-box p a {
-            color: #3B82F6;
-            text-decoration: none;
-            font-weight: 500;
-        }
-        .login-box p a:hover {
-            text-decoration: underline;
-        }
-        .success-text {
-            color: #4ADE80 !important;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register Admin | AI Face Attendance & HRMS</title>
+  <meta name="description" content="Register the administrator account for AI Face Attendance HRMS System.">
+  <link rel="stylesheet" href="/static/css/login.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
 </head>
-
 <body>
 
-    <div class="background">
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
 
-        <div class="circle one"></div>
-        <div class="circle two"></div>
+  <div class="auth-card">
 
+    <!-- Left Panel -->
+    <div class="auth-panel">
+      <div class="logo-wrap">
+        <div class="logo-icon"><i class="fa-solid fa-face-smile-beam"></i></div>
+        <div class="logo-text">
+          AI Attendance
+          <small>HRMS Enterprise</small>
+        </div>
+      </div>
+      <h2>Set Up Your Admin Account</h2>
+      <p>Create the master administrator account that will manage all employees, attendance, payroll, and system settings.</p>
+      <div class="auth-features">
+        <div class="auth-feature">
+          <i class="fa-solid fa-user-shield"></i>
+          <span>Full System Access</span>
+        </div>
+        <div class="auth-feature">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Configure Office & Policies</span>
+        </div>
+        <div class="auth-feature">
+          <i class="fa-solid fa-users-gear"></i>
+          <span>Manage All Employees</span>
+        </div>
+        <div class="auth-feature">
+          <i class="fa-solid fa-lock"></i>
+          <span>One-time Registration Only</span>
+        </div>
+      </div>
     </div>
 
-    <div class="container">
+    <!-- Right Form Panel -->
+    <div class="auth-form-wrap">
+      <h3>Create Admin Account</h3>
+      <p class="subtitle">This can only be done once. Choose credentials carefully.</p>
 
-        <div class="left-panel">
+      <form id="registerForm" novalidate>
 
-            <h1>AI Face Attendance</h1>
-
-            <p>
-
-                Register the system administrator account.
-                Take control of employees, geo-fenced coordinates, automated attendance tracking, and smart payroll generation.
-
-            </p>
-
-            <img src="/static/images/login.png">
-
+        <div class="input-group">
+          <i class="fa-solid fa-user input-icon"></i>
+          <input type="text" id="regName" placeholder="Full Name" required autocomplete="name">
         </div>
 
-        <div class="login-box">
-
-            <h2>Get Started</h2>
-
-            <p>Register Administrator Account</p>
-
-            <form id="registerForm">
-
-                <div class="input-box">
-
-                    <i class="fa-solid fa-user-tag"></i>
-
-                    <input
-                        type="text"
-                        id="fullName"
-                        placeholder="Full Name"
-                        required>
-
-                </div>
-
-                <div class="input-box">
-
-                    <i class="fa-solid fa-envelope"></i>
-
-                    <input
-                        type="email"
-                        id="email"
-                        placeholder="Email Address"
-                        required>
-
-                </div>
-
-                <div class="input-box">
-
-                    <i class="fa-solid fa-lock"></i>
-
-                    <input
-                        type="password"
-                        id="password"
-                        placeholder="Password"
-                        required>
-
-                </div>
-
-                <div class="input-box">
-
-                    <i class="fa-solid fa-lock"></i>
-
-                    <input
-                        type="password"
-                        id="confirmPassword"
-                        placeholder="Confirm Password"
-                        required>
-
-                </div>
-
-                <button
-                    type="submit"
-                    id="btnRegister">
-
-                    Register Admin
-
-                </button>
-
-            </form>
-
-            <p id="message"></p>
-
-            <p style="margin-top: 20px; text-align: center;">Already have an account? <a href="login.html">Login here</a></p>
-
+        <div class="input-group">
+          <i class="fa-solid fa-envelope input-icon"></i>
+          <input type="email" id="regEmail" placeholder="Email Address" required autocomplete="email">
         </div>
 
+        <div class="input-group has-eye">
+          <i class="fa-solid fa-lock input-icon"></i>
+          <input type="password" id="regPassword" placeholder="Password" required autocomplete="new-password">
+          <i class="fa-solid fa-eye eye-toggle" id="eyeToggle"></i>
+        </div>
+
+        <button type="submit" class="btn-auth" id="btnRegister">
+          <i class="fa-solid fa-user-plus"></i>
+          Create Admin Account
+        </button>
+
+        <div class="auth-message" id="regMessage"></div>
+
+      </form>
+
+      <p class="auth-link">
+        Already registered? <a href="/login.html">Sign In</a>
+      </p>
     </div>
 
-    <script src="/static/js/register.js"></script>
+  </div>
 
+  <div id="toast-container"></div>
+
+  <script src="/static/js/auth.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/utils.js"></script>
+  <script src="/static/js/register.js"></script>
 </body>
-
 </html>

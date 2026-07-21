@@ -1,291 +1,497 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Face Attendance & HRMS | Enterprise Attendance System</title>
+  <meta name="description" content="AI-powered Face Attendance and HRMS System — biometric face recognition, GPS verification, payroll automation, leave management and analytics.">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    /* ── Landing Page Specific ── */
+    body { background: var(--bg-primary); overflow-x: hidden; }
 
-    <meta charset="UTF-8">
+    /* Hero */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    }
+    .orb {
+      position: absolute; border-radius: 50%;
+      filter: blur(80px); opacity: 0.15;
+      animation: floatOrb 14s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 600px; height: 600px; background: radial-gradient(circle, #3B82F6, transparent); top: -150px; left: -100px; }
+    .orb-2 { width: 500px; height: 500px; background: radial-gradient(circle, #8B5CF6, transparent); bottom: -100px; right: -80px; animation-delay: -7s; }
+    .orb-3 { width: 350px; height: 350px; background: radial-gradient(circle, #10B981, transparent); top: 40%; left: 55%; animation-delay: -3.5s; }
+    @keyframes floatOrb { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(40px,50px) scale(1.12); } }
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    /* Navbar */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+      padding: 1rem 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(15,23,42,0.85);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      backdrop-filter: blur(16px);
+    }
+    .nav-logo { display: flex; align-items: center; gap: 0.75rem; }
+    .nav-logo-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, #3B82F6, #6366F1);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; color: #fff;
+      box-shadow: 0 4px 16px rgba(59,130,246,0.4);
+    }
+    .nav-logo span { font-size: 1.05rem; font-weight: 700; }
+    .nav-logo small { font-size: 0.7rem; color: var(--text-muted); display: block; }
+    .nav-links { display: flex; align-items: center; gap: 1.5rem; }
+    .nav-links a { font-size: var(--fs-sm); color: var(--text-secondary); transition: color var(--tr-fast); font-weight: 500; }
+    .nav-links a:hover { color: var(--blue); }
+    .nav-cta { display: flex; gap: 0.6rem; }
 
-    <meta name="description" content="AI Face Attendance System - Secure employee management with facial recognition, GPS verification, automated payroll, and real-time analytics.">
-    <meta name="keywords" content="face attendance, AI attendance, employee management, facial recognition, GPS tracking, payroll slip, smart attendance">
+    /* Hero Content */
+    .hero-content { position: relative; z-index: 10; max-width: 820px; }
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      background: rgba(59,130,246,0.12);
+      border: 1px solid rgba(59,130,246,0.25);
+      border-radius: var(--radius-full);
+      padding: 0.3rem 1rem;
+      font-size: var(--fs-xs);
+      color: var(--blue);
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .hero h1 {
+      font-size: clamp(2.2rem, 5vw, 3.75rem);
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 1.25rem;
+      background: linear-gradient(135deg, #fff 0%, #94A3B8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero p {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--text-secondary);
+      line-height: 1.7;
+      max-width: 640px;
+      margin: 0 auto 2.5rem;
+    }
+    .hero-buttons { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 3rem; }
+    .btn-hero-primary {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.85rem 2rem;
+      background: linear-gradient(135deg, #3B82F6, #6366F1);
+      color: #fff; border-radius: var(--radius-sm);
+      font-size: var(--fs-base); font-weight: 600;
+      transition: all var(--tr-base); border: none; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(59,130,246,0.35);
+    }
+    .btn-hero-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(59,130,246,0.5); }
+    .btn-hero-outline {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.85rem 2rem;
+      background: transparent; color: var(--text-primary);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: var(--radius-sm);
+      font-size: var(--fs-base); font-weight: 500;
+      transition: all var(--tr-base); cursor: pointer;
+    }
+    .btn-hero-outline:hover { border-color: var(--blue); color: var(--blue); background: rgba(59,130,246,0.05); }
 
-    <title>AI Face Attendance System</title>
+    /* Trust badges */
+    .trust-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 1.5rem; flex-wrap: wrap;
+      font-size: var(--fs-xs); color: var(--text-muted);
+    }
+    .trust-item { display: flex; align-items: center; gap: 0.4rem; }
+    .trust-item i { color: var(--emerald); }
 
-    <link rel="stylesheet"
-          href="/static/css/index.css">
+    /* ── Stats Bar ── */
+    .stats-bar {
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--glass-border);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 2.5rem 2rem;
+    }
+    .stats-grid {
+      max-width: 960px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; text-align: center;
+    }
+    .stat-item strong { display: block; font-size: var(--fs-2xl); font-weight: 800; margin-bottom: 0.25rem; }
+    .stat-item span   { font-size: var(--fs-sm); color: var(--text-secondary); }
 
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
-          rel="stylesheet">
+    /* ── Features ── */
+    .features { padding: 6rem 2rem; }
+    .features-inner { max-width: 1100px; margin: 0 auto; }
+    .section-label {
+      text-align: center; font-size: var(--fs-xs); font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.1em; color: var(--blue);
+      margin-bottom: 0.75rem;
+    }
+    .section-title {
+      text-align: center; font-size: clamp(1.75rem, 3vw, 2.5rem);
+      font-weight: 800; margin-bottom: 0.75rem; line-height: 1.2;
+    }
+    .section-sub {
+      text-align: center; color: var(--text-secondary); font-size: var(--fs-base);
+      max-width: 560px; margin: 0 auto 3.5rem; line-height: 1.7;
+    }
+    .features-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      transition: all var(--tr-base);
+      position: relative; overflow: hidden;
+    }
+    .feature-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--gradient, linear-gradient(90deg, #3B82F6, #6366F1));
+      opacity: 0; transition: opacity var(--tr-base);
+    }
+    .feature-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: rgba(255,255,255,0.12); }
+    .feature-card:hover::before { opacity: 1; }
+    .feature-icon {
+      width: 52px; height: 52px; border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; margin-bottom: 1.1rem;
+    }
+    .feature-icon.blue   { background: rgba(59,130,246,0.15); color: var(--blue); --gradient: linear-gradient(90deg,#3B82F6,#6366F1); }
+    .feature-icon.green  { background: rgba(16,185,129,0.15); color: var(--emerald); --gradient: linear-gradient(90deg,#10B981,#06B6D4); }
+    .feature-icon.purple { background: rgba(139,92,246,0.15); color: var(--purple); --gradient: linear-gradient(90deg,#8B5CF6,#EC4899); }
+    .feature-icon.amber  { background: rgba(245,158,11,0.15); color: var(--amber); --gradient: linear-gradient(90deg,#F59E0B,#EF4444); }
+    .feature-icon.cyan   { background: rgba(6,182,212,0.15); color: var(--cyan); --gradient: linear-gradient(90deg,#06B6D4,#3B82F6); }
+    .feature-icon.rose   { background: rgba(239,68,68,0.15); color: var(--rose); --gradient: linear-gradient(90deg,#EF4444,#F97316); }
+    .feature-card h3 { font-size: var(--fs-base); font-weight: 700; margin-bottom: 0.5rem; }
+    .feature-card p  { font-size: var(--fs-sm); color: var(--text-secondary); line-height: 1.6; }
 
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    /* ── How It Works ── */
+    .how-it-works { padding: 5rem 2rem; background: var(--bg-secondary); border-top: 1px solid var(--glass-border); border-bottom: 1px solid var(--glass-border); }
+    .steps-grid { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; text-align: center; }
+    .step { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+    .step-num {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg, #3B82F6, #6366F1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; font-weight: 800; color: #fff;
+      box-shadow: 0 4px 20px rgba(59,130,246,0.4);
+    }
+    .step h3 { font-size: var(--fs-base); font-weight: 700; }
+    .step p  { font-size: var(--fs-sm); color: var(--text-secondary); line-height: 1.6; }
 
+    /* ── Roles Section ── */
+    .roles { padding: 5rem 2rem; }
+    .roles-inner { max-width: 960px; margin: 0 auto; }
+    .roles-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-top: 3rem; }
+    .role-card {
+      background: var(--bg-card); border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl); padding: 2rem;
+      display: flex; gap: 1.5rem; align-items: flex-start;
+      transition: all var(--tr-base); overflow: hidden; position: relative;
+    }
+    .role-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+    .role-card.admin-card { border-top: 3px solid var(--blue); }
+    .role-card.emp-card   { border-top: 3px solid var(--emerald); }
+    .role-icon {
+      width: 64px; height: 64px; border-radius: var(--radius-lg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem; flex-shrink: 0;
+    }
+    .role-icon.blue  { background: rgba(59,130,246,0.15); color: var(--blue); }
+    .role-icon.green { background: rgba(16,185,129,0.15); color: var(--emerald); }
+    .role-card h3    { font-size: var(--fs-lg); font-weight: 700; margin-bottom: 0.5rem; }
+    .role-card p     { font-size: var(--fs-sm); color: var(--text-secondary); margin-bottom: 1.25rem; line-height: 1.6; }
+    .role-features   { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1.5rem; }
+    .role-feature    { display: flex; align-items: center; gap: 0.5rem; font-size: var(--fs-sm); color: var(--text-secondary); }
+    .role-feature i  { color: var(--emerald); font-size: 0.8rem; }
+
+    /* ── Footer ── */
+    .footer {
+      background: #050C18; border-top: 1px solid rgba(255,255,255,0.05);
+      padding: 2rem; text-align: center;
+    }
+    .footer p { font-size: var(--fs-sm); color: var(--text-muted); }
+    .footer .footer-logo { display: inline-flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; }
+    .footer .footer-logo i { color: var(--blue); font-size: 1.2rem; }
+    .footer .footer-logo span { font-size: var(--fs-base); font-weight: 700; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .features-grid { grid-template-columns: 1fr; }
+      .stats-grid    { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid    { grid-template-columns: 1fr; }
+      .roles-grid    { grid-template-columns: 1fr; }
+      .nav-links     { display: none; }
+    }
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero-buttons { flex-direction: column; align-items: center; }
+    }
+  </style>
 </head>
-
 <body>
 
-<!-- ================= NAVBAR ================= -->
+  <!-- Background orbs -->
+  <div class="hero-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
 
-<nav id="navbar">
+  <!-- ═══ NAVBAR ═══ -->
+  <nav class="navbar">
+    <div class="nav-logo">
+      <div class="nav-logo-icon"><i class="fa-solid fa-face-smile-beam"></i></div>
+      <div>
+        <span>AI Attendance</span>
+        <small>HRMS Enterprise System</small>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#roles">Roles</a>
+    </div>
+    <div class="nav-cta">
+      <a href="/login.html" class="btn btn-outline btn-sm"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+      <a href="/register.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-user-plus"></i> Register</a>
+    </div>
+  </nav>
 
-    <div class="container">
+  <!-- ═══ HERO ═══ -->
+  <section class="hero" style="padding-top:80px;">
+    <div class="hero-content">
+      <div class="hero-pill">
+        <i class="fa-solid fa-circle" style="font-size:0.5rem;animation:pulse 2s infinite;"></i>
+        AI-Powered Enterprise HRMS
+      </div>
 
-        <div class="logo" id="navLogo">
+      <h1>The Future of <span>Smart Attendance</span> Management</h1>
 
-            <i class="fa-solid fa-user-check"></i>
+      <p>Automate employee attendance with face recognition and GPS verification. Complete HRMS with payroll, leave management, analytics, and reporting — all in one platform.</p>
 
-            AI Face Attendance
-
-        </div>
-
-        <ul id="navMenu">
-
-            <li><a href="#" id="linkHome">Home</a></li>
-
-            <li><a href="#features" id="linkFeatures">Features</a></li>
-
-            <li><a href="#about" id="linkAbout">About</a></li>
-
-            <li><a href="#contact" id="linkContact">Contact</a></li>
-
-        </ul>
-
-        <a href="login.html" id="btnNavbarLoginLink">
-
-            <button id="btnNavbarLogin">
-
-                Login
-
-            </button>
-
+      <div class="hero-buttons">
+        <a href="/login.html" class="btn-hero-primary">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          Login to Portal
         </a>
+        <a href="/register.html" class="btn-hero-outline">
+          <i class="fa-solid fa-user-shield"></i>
+          Admin Registration
+        </a>
+      </div>
 
+      <div class="trust-row">
+        <div class="trust-item"><i class="fa-solid fa-shield-halved"></i> JWT Secured</div>
+        <div class="trust-item"><i class="fa-solid fa-face-smile"></i> Face Recognition</div>
+        <div class="trust-item"><i class="fa-solid fa-location-dot"></i> GPS Verified</div>
+        <div class="trust-item"><i class="fa-solid fa-chart-line"></i> Real-Time Analytics</div>
+        <div class="trust-item"><i class="fa-solid fa-mobile-screen"></i> Mobile Ready</div>
+      </div>
     </div>
+  </section>
 
-</nav>
-
-<!-- ================= HERO ================= -->
-
-<section class="hero">
-
-    <div class="left">
-
-        <h1>
-
-            AI Face Attendance System
-
-        </h1>
-
-        <p>
-
-            Secure Employee Management using
-
-            Artificial Intelligence,
-
-            Face Recognition,
-
-            GPS Verification,
-
-            Attendance Tracking,
-
-            Payroll Generation
-
-            and Analytics.
-
-        </p>
-
-        <div class="buttons">
-
-            <a href="login.html" id="btnHeroGetStartedLink">
-
-                <button class="primary" id="btnHeroGetStarted">
-
-                    Get Started
-
-                </button>
-
-            </a>
-
-            <a href="#features" id="btnHeroLearnMoreLink">
-
-                <button class="secondary" id="btnHeroLearnMore">
-
-                    Learn More
-
-                </button>
-
-            </a>
-
-        </div>
-
+  <!-- ═══ STATS BAR ═══ -->
+  <div class="stats-bar">
+    <div class="stats-grid">
+      <div class="stat-item">
+        <strong style="background:linear-gradient(135deg,#3B82F6,#6366F1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">AI Powered</strong>
+        <span>Face Recognition Engine</span>
+      </div>
+      <div class="stat-item">
+        <strong style="background:linear-gradient(135deg,#10B981,#06B6D4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Real-Time</strong>
+        <span>GPS Geofencing</span>
+      </div>
+      <div class="stat-item">
+        <strong style="background:linear-gradient(135deg,#F59E0B,#EF4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Automated</strong>
+        <span>Payroll Generation</span>
+      </div>
+      <div class="stat-item">
+        <strong style="background:linear-gradient(135deg,#8B5CF6,#EC4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Complete</strong>
+        <span>HRMS Platform</span>
+      </div>
     </div>
+  </div>
 
-    <div class="right">
+  <!-- ═══ FEATURES ═══ -->
+  <section class="features" id="features">
+    <div class="features-inner">
+      <div class="section-label">Capabilities</div>
+      <h2 class="section-title">Everything You Need in One Platform</h2>
+      <p class="section-sub">A complete HR management system designed for modern organizations — from biometric attendance to payroll and analytics.</p>
 
-        <img src="/static/images/hero.png">
-
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon blue"><i class="fa-solid fa-face-viewfinder"></i></div>
+          <h3>AI Face Recognition</h3>
+          <p>Employees check in using facial biometrics. No buddy punching — each identity is verified against a registered 5-image face profile.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon green"><i class="fa-solid fa-location-dot"></i></div>
+          <h3>GPS Geofencing</h3>
+          <p>Attendance is only accepted within the configured office radius. Enforces location-based verification for every check-in.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon purple"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+          <h3>Automated Payroll</h3>
+          <p>Generate monthly salary slips with automatic deductions, bonuses, and attendance calculations. Download PDF slips instantly.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon amber"><i class="fa-solid fa-plane-departure"></i></div>
+          <h3>Leave Management</h3>
+          <p>Employees apply for leave online. Admins approve or reject requests with full leave balance tracking by type.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon cyan"><i class="fa-solid fa-chart-line"></i></div>
+          <h3>Reports & Analytics</h3>
+          <p>Real-time attendance reports, department analysis, monthly trends, late rankings, and payroll summaries with Chart.js visuals.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon rose"><i class="fa-solid fa-scroll"></i></div>
+          <h3>Audit Trail</h3>
+          <p>Complete audit log of all system actions — employee creation, approvals, deletions and logins — for full accountability.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon blue"><i class="fa-solid fa-building"></i></div>
+          <h3>Department & Shifts</h3>
+          <p>Manage multiple departments, work shifts, and assign employees to specific shifts with flexible office timing policies.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon green"><i class="fa-solid fa-calendar-days"></i></div>
+          <h3>Holiday Calendar</h3>
+          <p>Define public and company holidays. Calendar view shows all holidays, weekends, and attendance status at a glance.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon purple"><i class="fa-solid fa-bell"></i></div>
+          <h3>Notifications</h3>
+          <p>Real-time system notifications for attendance events, leave approvals, and payroll generation sent to employees.</p>
+        </div>
+      </div>
     </div>
+  </section>
 
-</section>
-
-<!-- ================= FEATURES ================= -->
-
-<section id="features">
-
-    <h2>
-
-        Powerful Features
-
-    </h2>
-
-    <div class="cards">
-
-        <div class="card">
-
-            <i class="fa-solid fa-camera"></i>
-
-            <h3>Face Recognition</h3>
-
-            <p>
-
-                AI powered employee verification.
-
-            </p>
-
-        </div>
-
-        <div class="card">
-
-            <i class="fa-solid fa-location-dot"></i>
-
-            <h3>GPS Verification</h3>
-
-            <p>
-
-                Office location validation.
-
-            </p>
-
-        </div>
-
-        <div class="card">
-
-            <i class="fa-solid fa-clock"></i>
-
-            <h3>Attendance</h3>
-
-            <p>
-
-                Automatic Check In / Check Out.
-
-            </p>
-
-        </div>
-
-        <div class="card">
-
-            <i class="fa-solid fa-money-check-dollar"></i>
-
-            <h3>Payroll</h3>
-
-            <p>
-
-                Salary Calculation & PDF.
-
-            </p>
-
-        </div>
-
-        <div class="card">
-
-            <i class="fa-solid fa-chart-line"></i>
-
-            <h3>Reports</h3>
-
-            <p>
-
-                Monthly Analytics Dashboard.
-
-            </p>
-
-        </div>
-
-        <div class="card">
-
-            <i class="fa-solid fa-lock"></i>
-
-            <h3>Secure</h3>
-
-            <p>
-
-                JWT Authentication & Encryption.
-
-            </p>
-
-        </div>
-
+  <!-- ═══ HOW IT WORKS ═══ -->
+  <section class="how-it-works" id="how-it-works">
+    <div class="section-label" style="text-align:center;">Workflow</div>
+    <h2 class="section-title">How It Works</h2>
+    <p class="section-sub">Simple three-step attendance verification — secure, fast, and fraud-proof.</p>
+    <div class="steps-grid">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Register Face</h3>
+        <p>Admin uploads 5 clear face photos of the employee. The AI engine generates a unique biometric embedding for each person.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Employee Checks In</h3>
+        <p>Employee opens the portal, captures a photo via webcam, and the system verifies identity + GPS location in real time.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Admin Monitors</h3>
+        <p>Admin views live attendance, generates reports, processes payroll, and manages the entire workforce from one dashboard.</p>
+      </div>
     </div>
+  </section>
 
-</section>
-
-<!-- ================= ABOUT ================= -->
-
-<section id="about">
-
-    <div class="about-text">
-
-        <h2>
-
-            Why AI Face Attendance?
-
-        </h2>
-
-        <p>
-
-            This system eliminates buddy punching,
-
-            fake attendance,
-
-            manual payroll,
-
-            and human errors.
-
-            Employees simply scan their face,
-
-            GPS gets verified,
-
-            attendance is stored,
-
-            payroll gets generated automatically.
-
-        </p>
-
+  <!-- ═══ ROLES ═══ -->
+  <section class="roles" id="roles">
+    <div class="roles-inner">
+      <div class="section-label" style="text-align:center;">Access Roles</div>
+      <h2 class="section-title">Two Powerful Portals</h2>
+      <p class="section-sub">Role-based access ensures the right people see the right information.</p>
+      <div class="roles-grid">
+        <!-- Admin Role -->
+        <div class="role-card admin-card">
+          <div class="role-icon blue"><i class="fa-solid fa-user-shield"></i></div>
+          <div>
+            <h3>Administrator</h3>
+            <p>Full control over the HRMS system — manage employees, review attendance, process payroll, and configure all settings.</p>
+            <div class="role-features">
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Employee CRUD & Face Registration</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Attendance Logs & Reports</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Leave Approval / Rejection</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Payroll Generation & PDF</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Department, Shift & Holiday CRUD</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Analytics, Audit Logs & Notifications</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Office Settings & GPS Configuration</div>
+            </div>
+            <a href="/login.html" class="btn btn-primary"><i class="fa-solid fa-right-to-bracket"></i> Admin Login</a>
+          </div>
+        </div>
+        <!-- Employee Role -->
+        <div class="role-card emp-card">
+          <div class="role-icon green"><i class="fa-solid fa-user"></i></div>
+          <div>
+            <h3>Employee</h3>
+            <p>Personal self-service portal — check in with face recognition, apply leave, view payslips and track own attendance.</p>
+            <div class="role-features">
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Biometric Check In / Check Out</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Attendance History & Calendar</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Leave Application & Balance</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Payslip View & PDF Download</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Attendance Regularization</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Notifications & Profile</div>
+              <div class="role-feature"><i class="fa-solid fa-check"></i> Password Management</div>
+            </div>
+            <a href="/login.html" class="btn btn-success"><i class="fa-solid fa-right-to-bracket"></i> Employee Login</a>
+          </div>
+        </div>
+      </div>
     </div>
+  </section>
 
-</section>
+  <!-- ═══ FOOTER ═══ -->
+  <footer class="footer">
+    <div class="footer-logo">
+      <i class="fa-solid fa-face-smile-beam"></i>
+      <span>AI Face Attendance & HRMS</span>
+    </div>
+    <p>Enterprise HR Management System · Powered by FastAPI &amp; AI Face Recognition</p>
+    <p style="margin-top:0.4rem;">&copy; 2026 All rights reserved.</p>
+  </footer>
 
-<!-- ================= FOOTER ================= -->
+  <div id="toast-container"></div>
+  <script src="/static/js/auth.js"></script>
+  <script>
+    // If already logged in, redirect
+    if (Auth.isLoggedIn()) {
+      const role = Auth.getRole();
+      window.location.href = role === 'admin' ? '/admin_dashboard.html' : '/employee_dashboard.html';
+    }
 
-<footer id="contact">
-
-    <h3>
-
-        AI Face Attendance System
-
-    </h3>
-
-    <p>
-
-        © 2026 All Rights Reserved
-
-    </p>
-
-</footer>
-
-<script src="/static/js/index.js"></script>
-
+    // Smooth scroll for nav links
+    document.querySelectorAll('a[href^="#"]').forEach(link => {
+      link.addEventListener('click', e => {
+        e.preventDefault();
+        const target = document.querySelector(link.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+  </script>
 </body>
-
 </html>

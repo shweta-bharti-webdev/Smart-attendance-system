@@ -1,758 +1,658 @@
-// ==========================================================================
-// EMPLOYEE DASHBOARD CONTROLLER (SPA REST API CLIENT)
-// ==========================================================================
+/* ================================================================
+   employee.js — Complete Employee Dashboard Logic
+   Connects all sections to existing backend APIs
+   ================================================================ */
 
-const BASE_URL = "http://127.0.0.1:8000";
+document.addEventListener('DOMContentLoaded', async () => {
 
-// ==========================================================================
-// SESSION CHECK & INITIALIZATION
-// ==========================================================================
-const token = localStorage.getItem("token");
-const role = localStorage.getItem("role");
-const employeeId = getEmployeeIdFromToken();
+  // ── Auth Guard ──
+  if (!Auth.requireEmployee()) return;
 
-if (!token || role !== "employee" || !employeeId) {
-    localStorage.clear();
-    window.location.href = "login.html";
-}
+  const empId   = Auth.getEmpId();
+  const empName = Auth.getName();
+  const initials = (empName || 'E').charAt(0).toUpperCase();
 
-// Decode Employee ID from JWT payload
-function getEmployeeIdFromToken() {
-    try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        return payload.employee_id || null;
-    } catch (e) {
-        return null;
-    }
-}
+  // ── Populate UI identity ──
+  document.getElementById('empTopbarName').textContent   = empName;
+  document.getElementById('empSidebarName').textContent  = empName;
+  document.getElementById('empSidebarId').textContent    = empId;
+  document.getElementById('empSidebarAvatar').textContent   = initials;
+  document.getElementById('empTopbarAvatar').textContent    = initials;
+  document.getElementById('profileAvatarHero').textContent  = initials;
 
-// Global Camera streams caches
-let activeStream = null;
-let activeRegStream = null;
-let capturedSnapshotBlob = null;
-let registrationAngleBlobs = [];
+  // ══════════════════════════════════════════════════════
+  //  SIDEBAR NAVIGATION
+  // ══════════════════════════════════════════════════════
+  const navItems    = document.querySelectorAll('.nav-item[data-section]');
+  const sections    = document.querySelectorAll('.page-section');
+  const topbarTitle = document.getElementById('topbarTitle');
 
-document.addEventListener("DOMContentLoaded", () => {
-    // Show clock / calendar widget
-    startClockWidget();
+  const sectionTitles = {
+    'sec-dashboard':    'My Dashboard',
+    'sec-checkin':      'Check In / Out',
+    'sec-att-history':  'Attendance History',
+    'sec-att-calendar': 'Attendance Calendar',
+    'sec-att-request':  'Attendance Regularization',
+    'sec-apply-leave':  'Apply Leave',
+    'sec-leave-history':'Leave History',
+    'sec-leave-balance':'Leave Balance',
+    'sec-payroll':      'My Payslips',
+    'sec-notifications':'Notifications',
+    'sec-profile':      'My Profile',
+  };
 
-    // Check first-time login
-    const firstLogin = localStorage.getItem("first_login");
-    if (firstLogin === "true") {
-        document.getElementById("forcePasswordResetModal").classList.add("open");
-        setupForcePasswordResetListener();
-    } else {
-        fetchEmployeeDetails();
-    }
+  const sectionLoaders = {
+    'sec-dashboard':    loadEmpDashboard,
+    'sec-checkin':      initCheckIn,
+    'sec-att-history':  loadAttHistory,
+    'sec-att-calendar': loadAttCalendar,
+    'sec-att-request':  () => {},
+    'sec-apply-leave':  () => {},
+    'sec-leave-history':loadLeaveHistory,
+    'sec-leave-balance':loadLeaveBalance,
+    'sec-payroll':      loadPayroll,
+    'sec-notifications':loadNotifications,
+    'sec-profile':      loadProfile,
+  };
 
-    // SPA Nav Tab Setup
-    initTabRouting();
+  function switchSection(id) {
+    navItems.forEach(i => i.classList.remove('active'));
+    sections.forEach(s => s.classList.remove('active'));
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+    const navItem = document.querySelector(`[data-section="${id}"]`);
+    if (navItem) navItem.classList.add('active');
+    topbarTitle.textContent = sectionTitles[id] || 'Portal';
+    if (sectionLoaders[id]) sectionLoaders[id]();
+    closeSidebar();
+  }
 
-    // Setup action listeners
-    setupAttendancePanel();
-    setupFaceRegistrationPanel();
-    setupSettingsPanel();
-    setupLogout();
-});
+  navItems.forEach(item =>
+    item.addEventListener('click', e => { e.preventDefault(); switchSection(item.dataset.section); })
+  );
 
-// ==========================================================================
-// CLOCK WIDGET
-// ==========================================================================
-function startClockWidget() {
-    const timeEl = document.getElementById("widgetTime");
-    const dateEl = document.getElementById("widgetDate");
+  // Shortcuts
+  document.getElementById('btnGotoCheckin').onclick       = () => switchSection('sec-checkin');
+  document.getElementById('topbarNotifBtn').onclick       = () => switchSection('sec-notifications');
+  document.getElementById('topbarProfile').onclick        = () => switchSection('sec-profile');
+  document.getElementById('btnRefreshEmpAtt').onclick     = loadAttHistory;
+  document.getElementById('btnRefreshLeaveHistory').onclick = loadLeaveHistory;
+  document.getElementById('btnRefreshNotifs').onclick     = loadNotifications;
 
-    const update = () => {
-        const now = new Date();
-        timeEl.innerText = now.toLocaleTimeString();
-        dateEl.innerText = now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  // ── Mobile Sidebar ──
+  const sidebar  = document.getElementById('sidebar');
+  const overlay  = document.getElementById('sidebarOverlay');
+  document.getElementById('hamburgerBtn').onclick = () => { sidebar.classList.toggle('open'); overlay.classList.toggle('show'); };
+  function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('show'); }
+  overlay.onclick = closeSidebar;
+
+  // ── Logout ──
+  ['btnEmpSidebarLogout','btnEmpLogout'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.onclick = async () => {
+      const ok = await Confirm.show({ title: 'Sign Out', text: 'Are you sure?', confirmText: 'Sign Out', type: 'danger' });
+      if (ok) Auth.logout();
     };
-    update();
-    setInterval(update, 1000);
-}
+  });
 
-// ==========================================================================
-// SPA TAB NAVIGATION
-// ==========================================================================
-function initTabRouting() {
-    const navItems = document.querySelectorAll(".nav-item[data-target]");
-    const panels = document.querySelectorAll(".content-panel");
-    const headerTitle = document.getElementById("headerTitle");
+  // ══════════════════════════════════════════════════════
+  //  SECTION: EMPLOYEE DASHBOARD
+  // ══════════════════════════════════════════════════════
+  let empDashLoaded = false;
 
-    navItems.forEach(item => {
-        item.addEventListener("click", (e) => {
-            e.preventDefault();
-            const targetId = item.getAttribute("data-target");
-
-            // Deactivate cameras before switching views
-            stopAllCameras();
-
-            // Deactivate tabs
-            navItems.forEach(n => n.classList.remove("active"));
-            panels.forEach(p => p.classList.remove("active"));
-
-            // Activate current
-            item.classList.add("active");
-            document.getElementById(targetId).classList.add("active");
-
-            // Title
-            headerTitle.innerText = item.innerText.trim();
-
-            // Tab action dispatch
-            switch (targetId) {
-                case "section-dashboard":
-                    fetchEmployeeDetails();
-                    break;
-                case "section-payroll":
-                    fetchPayrollHistory();
-                    break;
-                case "section-profile":
-                    fetchProfileDetails();
-                    break;
-            }
-        });
-    });
-}
-
-function stopAllCameras() {
-    if (activeStream) {
-        activeStream.getTracks().forEach(track => track.stop());
-        activeStream = null;
-    }
-    if (activeRegStream) {
-        activeRegStream.getTracks().forEach(track => track.stop());
-        activeRegStream = null;
-    }
-    
-    // Reset viewports
-    document.getElementById("webcamStream").classList.add("hidden");
-    document.getElementById("snapshotCanvas").classList.add("hidden");
-    document.getElementById("cameraPlaceholder").classList.remove("hidden");
-    document.getElementById("btnCaptureSnapshot").classList.add("hidden");
-    document.getElementById("btnRetakeSnapshot").classList.add("hidden");
-
-    document.getElementById("regWebcamStream").classList.add("hidden");
-    document.getElementById("regSnapshotCanvas").classList.add("hidden");
-    document.getElementById("regCameraPlaceholder").classList.remove("hidden");
-    document.getElementById("btnCaptureRegAngle").classList.add("hidden");
-    document.getElementById("btnResetRegCaptures").classList.add("hidden");
-}
-
-// Quick action shortcuts
-document.getElementById("quickBtnCheckIn").addEventListener("click", () => document.getElementById("menuMarkAttendance").click());
-document.getElementById("quickBtnRegisterFace").addEventListener("click", () => document.getElementById("menuRegisterFace").click());
-document.getElementById("quickBtnViewSalary").addEventListener("click", () => document.getElementById("menuPayroll").click());
-
-// ==========================================================================
-// API CLIENT SETUP & GENERAL GETTERS
-// ==========================================================================
-function getHeaders() {
-    return {
-        "Authorization": `Bearer ${token}`
-    };
-}
-
-async function fetchEmployeeDetails() {
+  async function loadEmpDashboard() {
+    if (empDashLoaded) return;
+    empDashLoaded = true;
     try {
-        const response = await fetch(`${BASE_URL}/employee/${employeeId}`, {
-            headers: { "Authorization": `Bearer ${token}` }
+      const data = await API.employeeDashboard(empId);
+      if (!data) return;
+
+      document.getElementById('empDashPresent').textContent = data.present_days  ?? data.present  ?? '—';
+      document.getElementById('empDashLate').textContent    = data.late_days     ?? data.late      ?? '—';
+      document.getElementById('empDashAbsent').textContent  = data.absent_days   ?? data.absent    ?? '—';
+      document.getElementById('empDashLeaves').textContent  = data.leaves_taken  ?? data.leaves    ?? '—';
+      document.getElementById('empDashHours').textContent   = Fmt.hours(data.avg_working_hours ?? data.working_hours);
+      document.getElementById('empDashSalary').textContent  = data.net_salary ? Fmt.currency(data.net_salary) : '—';
+
+      // Today status
+      const todayEl = document.getElementById('empTodayStatus');
+      if (data.today_status || data.check_in_time) {
+        todayEl.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:0.4rem;">
+            <div class="slip-row"><span class="label">Status</span><span>${Fmt.badge(data.today_status || 'present')}</span></div>
+            <div class="slip-row"><span class="label">Check In</span><span>${Fmt.time(data.check_in_time || '')}</span></div>
+            <div class="slip-row"><span class="label">Check Out</span><span>${Fmt.time(data.check_out_time || '')}</span></div>
+          </div>`;
+      }
+
+      // Attendance mini chart
+      const chartData = data.monthly_attendance || data.attendance_trend || [];
+      if (chartData.length) {
+        new Chart(document.getElementById('empMonthChart'), {
+          type: 'bar',
+          data: {
+            labels: chartData.map(d => d.day || d.date || d.label || ''),
+            datasets: [{
+              label: 'Status',
+              data:  chartData.map(() => 1),
+              backgroundColor: chartData.map(d => {
+                const s = (d.status || '').toLowerCase();
+                return s === 'present' ? 'rgba(16,185,129,0.7)' :
+                       s === 'late'    ? 'rgba(245,158,11,0.7)' :
+                       s === 'absent'  ? 'rgba(239,68,68,0.5)' : 'rgba(100,116,139,0.3)';
+              }),
+              borderRadius: 4,
+            }]
+          },
+          options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { display: false } } }
         });
-        if (!response.ok) throw new Error();
-        const emp = await response.json();
+      }
 
-        // Header elements
-        document.getElementById("employeeHeaderName").innerText = emp.full_name;
-        document.getElementById("welcomeGreeting").innerText = `Hello, ${emp.full_name.split(' ')[0]}!`;
-
-        // Dashboard fields
-        document.getElementById("dashEmpId").innerText = emp.employee_id;
-        document.getElementById("dashEmpDept").innerText = emp.department;
-        document.getElementById("dashEmpDesg").innerText = emp.designation;
-        document.getElementById("dashEmpBio").innerText = emp.face_registered ? "AI Enrolled" : "Not Enrolled";
-        document.getElementById("dashEmpBio").className = emp.face_registered ? "text-success" : "text-danger";
-
-        // Query today's attendance logs
-        checkTodayStatus();
-
-    } catch (e) {
-        console.error("Failed to sync profile");
+    } catch (err) {
+      console.error('Employee dashboard error:', err);
     }
-}
+  }
 
-async function checkTodayStatus() {
-    const statusText = document.getElementById("todayAttendanceStatus");
-    const container = document.getElementById("statusBadgeContainer");
-    const checkInText = document.getElementById("todayCheckInTime");
-    const checkOutText = document.getElementById("todayCheckOutTime");
+  // ══════════════════════════════════════════════════════
+  //  SECTION: CHECK IN / OUT
+  // ══════════════════════════════════════════════════════
+  let videoStream  = null;
+  let capturedBlob = null;
+  let gpsCoords    = { lat: null, lng: null };
+  let checkInDone  = false;
 
-    try {
-        const response = await fetch(`${BASE_URL}/admin/employee-attendance/${employeeId}`, {
-            headers: { "Authorization": `Bearer ${token}` }
-        });
-        if (!response.ok) return;
-        const logs = await response.json();
+  function initCheckIn() {
+    getGPS();
+  }
 
-        const todayStr = new Date().toDateString();
-        const todayLog = logs.find(log => new Date(log.attendance_date).toDateString() === todayStr);
-
-        if (todayLog) {
-            statusText.innerText = todayLog.status;
-            checkInText.innerText = todayLog.check_in || "--:--";
-            checkOutText.innerText = todayLog.check_out || "--:--";
-            
-            if (todayLog.status === "Present" || todayLog.status === "Late") {
-                container.innerHTML = `<i class="fa-solid fa-calendar-check" style="color: #10B981;"></i>`;
-            } else {
-                container.innerHTML = `<i class="fa-solid fa-calendar-minus" style="color: #F59E0B;"></i>`;
-            }
-        } else {
-            statusText.innerText = "Not Logged Yet";
-            checkInText.innerText = "--:--";
-            checkOutText.innerText = "--:--";
-            container.innerHTML = `<i class="fa-solid fa-calendar-minus" style="color: #94A3B8;"></i>`;
-        }
-    } catch (e) {
-        console.error(e);
-    }
-}
-
-// ==========================================================================
-// FORCE PASSWORD RESET (FIRST LOGIN)
-// ==========================================================================
-function setupForcePasswordResetListener() {
-    const form = document.getElementById("forceChangePasswordForm");
-    const msg = document.getElementById("forcePasswordMessage");
-
-    form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        msg.className = "form-message";
-        msg.innerText = "";
-
-        const oldPass = document.getElementById("forceOldPassword").value;
-        const newPass = document.getElementById("forceNewPassword").value;
-        const confirmPass = document.getElementById("forceConfirmNewPassword").value;
-
-        if (newPass !== confirmPass) {
-            msg.className = "form-message error";
-            msg.innerText = "Confirm password mismatch.";
-            return;
-        }
-
-        try {
-            // Retrieve employee email by parsing claims if possible, or querying. We fetch profile first to get email.
-            const profileResponse = await fetch(`${BASE_URL}/employee/${employeeId}`, {
-                headers: { "Authorization": `Bearer ${token}` }
-            });
-            if (!profileResponse.ok) throw new Error("Credentials check failed.");
-            const emp = await profileResponse.json();
-
-            const payload = {
-                email: emp.email,
-                old_password: oldPass,
-                new_password: newPass
-            };
-
-            const response = await fetch(`${BASE_URL}/employee/change-password`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                msg.className = "form-message error";
-                msg.innerText = data.detail || "Reset failed.";
-                return;
-            }
-
-            msg.className = "form-message success";
-            msg.innerText = "Password initialized successfully! Loading Dashboard...";
-
-            setTimeout(() => {
-                localStorage.setItem("first_login", "false");
-                document.getElementById("forcePasswordResetModal").classList.remove("open");
-                fetchEmployeeDetails();
-            }, 2000);
-
-        } catch (error) {
-            msg.className = "form-message error";
-            msg.innerText = "Error completing reset.";
-        }
-    });
-}
-
-// ==========================================================================
-// ATTENDANCE SUBMISSION PANEL (GEOLOCATION & SNAP CAMERA)
-// ==========================================================================
-let userLatitude = null;
-let userLongitude = null;
-
-function setupAttendancePanel() {
-    const btnStart = document.getElementById("btnStartCamera");
-    const video = document.getElementById("webcamStream");
-    const canvas = document.getElementById("snapshotCanvas");
-    const placeholder = document.getElementById("cameraPlaceholder");
-    
-    const btnCapture = document.getElementById("btnCaptureSnapshot");
-    const btnRetake = document.getElementById("btnRetakeSnapshot");
-    const btnCheckIn = document.getElementById("btnCheckInAction");
-    const btnCheckOut = document.getElementById("btnCheckOutAction");
-    const msg = document.getElementById("attendanceMessage");
-
-    // Camera initializer
-    btnStart.addEventListener("click", async () => {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
-            activeStream = stream;
-            video.srcObject = stream;
-            
-            // Switch views
-            placeholder.classList.add("hidden");
-            video.classList.remove("hidden");
-            btnCapture.classList.remove("hidden");
-            btnRetake.classList.add("hidden");
-            canvas.classList.add("hidden");
-            
-            // Trigger GPS Location fetch
-            fetchGPSCoordinates();
-
-        } catch (err) {
-            alert("Camera initialization permission denied or hardware unavailable.");
-        }
-    });
-
-    // Capture snapshot
-    btnCapture.addEventListener("click", () => {
-        if (!activeStream) return;
-
-        canvas.width = video.videoWidth || 640;
-        canvas.height = video.videoHeight || 480;
-        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-        
-        // Hide stream, show image representation
-        video.classList.add("hidden");
-        canvas.classList.remove("hidden");
-        btnCapture.classList.add("hidden");
-        btnRetake.classList.remove("hidden");
-
-        // Convert canvas image data to blob
-        canvas.toBlob((blob) => {
-            capturedSnapshotBlob = blob;
-            evaluateAttendanceButtons();
-        }, "image/jpeg", 0.95);
-    });
-
-    // Retake snapshot
-    btnRetake.addEventListener("click", () => {
-        canvas.classList.add("hidden");
-        video.classList.remove("hidden");
-        btnCapture.classList.remove("hidden");
-        btnRetake.classList.add("hidden");
-        
-        capturedSnapshotBlob = null;
-        evaluateAttendanceButtons();
-    });
-
-    // Check-in Action
-    btnCheckIn.addEventListener("click", async () => {
-        msg.className = "form-message";
-        msg.innerText = "Authenticating attendance log...";
-        btnCheckIn.disabled = true;
-
-        if (!capturedSnapshotBlob || userLatitude === null || userLongitude === null) {
-            msg.className = "form-message error";
-            msg.innerText = "Biometric selfie snap and valid GPS location are required.";
-            btnCheckIn.disabled = false;
-            return;
-        }
-
-        const formData = new FormData();
-        formData.append("employee_id", employeeId);
-        formData.append("latitude", userLatitude);
-        formData.append("longitude", userLongitude);
-        // Create file object from blob
-        const file = new File([capturedSnapshotBlob], "selfie.jpg", { type: "image/jpeg" });
-        formData.append("image", file);
-
-        try {
-            const response = await fetch(`${BASE_URL}/attendance/check-in`, {
-                method: "POST",
-                headers: getHeaders(),
-                body: formData
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                msg.className = "form-message error";
-                msg.innerText = data.detail || "Authentication Failed. Try scanning face again.";
-                btnCheckIn.disabled = false;
-                return;
-            }
-
-            msg.className = "form-message success";
-            msg.innerText = data.message || "Attendance Check-In logged successfully!";
-            
-            // Clean viewports
-            btnRetake.click(); 
-            checkTodayStatus();
-
-        } catch (e) {
-            msg.className = "form-message error";
-            msg.innerText = "Error marking attendance.";
-            btnCheckIn.disabled = false;
-        }
-    });
-
-    // Check-out Action
-    btnCheckOut.addEventListener("click", async () => {
-        msg.className = "form-message";
-        msg.innerText = "Marking checkout logout...";
-        btnCheckOut.disabled = true;
-
-        const formData = new FormData();
-        formData.append("employee_id", employeeId);
-
-        try {
-            const response = await fetch(`${BASE_URL}/attendance/check-out`, {
-                method: "POST",
-                headers: getHeaders(),
-                body: formData
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                msg.className = "form-message error";
-                msg.innerText = data.detail || "Exit checkout failed.";
-                btnCheckOut.disabled = false;
-                return;
-            }
-
-            msg.className = "form-message success";
-            msg.innerText = data.message || "Attendance Check-Out logged successfully!";
-            checkTodayStatus();
-            btnCheckOut.disabled = false;
-
-        } catch (e) {
-            msg.className = "form-message error";
-            msg.innerText = "Error completing exit log.";
-            btnCheckOut.disabled = false;
-        }
-    });
-}
-
-function fetchGPSCoordinates() {
-    const geoText = document.getElementById("geoCoordinateText");
-    const geoBox = document.getElementById("geoStatusBox");
-
+  // GPS
+  function getGPS() {
+    const gpsText = document.getElementById('gpsText');
     if (!navigator.geolocation) {
-        geoText.innerText = "Geolocation not supported by browser.";
-        return;
+      gpsText.textContent = 'GPS not supported by your browser.';
+      return;
     }
-
+    gpsText.textContent = 'Detecting location...';
     navigator.geolocation.getCurrentPosition(
-        (pos) => {
-            userLatitude = pos.coords.latitude;
-            userLongitude = pos.coords.longitude;
-            geoText.innerText = `Lat: ${userLatitude.toFixed(6)}, Lng: ${userLongitude.toFixed(6)}`;
-            evaluateAttendanceButtons();
-        },
-        (err) => {
-            console.error(err);
-            geoText.innerText = "GPS Access Denied. Turn on Location Services.";
-            evaluateAttendanceButtons();
-        },
-        { enableHighAccuracy: true, timeout: 8000 }
+      pos => {
+        gpsCoords.lat = pos.coords.latitude;
+        gpsCoords.lng = pos.coords.longitude;
+        gpsText.textContent = `Lat: ${gpsCoords.lat.toFixed(5)}, Lng: ${gpsCoords.lng.toFixed(5)}`;
+        document.getElementById('gpsInfo').style.borderColor = 'var(--emerald)';
+      },
+      err => {
+        gpsText.textContent = 'Location access denied. Please allow location.';
+        document.getElementById('gpsInfo').style.borderColor = 'var(--rose)';
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
     );
-}
+  }
 
-function evaluateAttendanceButtons() {
-    const btnCheckIn = document.getElementById("btnCheckInAction");
-    if (capturedSnapshotBlob && userLatitude !== null && userLongitude !== null) {
-        btnCheckIn.disabled = false;
-    } else {
-        btnCheckIn.disabled = true;
-    }
-}
-
-// ==========================================================================
-// FACE REGISTRATION (CAPTURE 5 FACIAL ANGLES)
-// ==========================================================================
-function setupFaceRegistrationPanel() {
-    const btnStart = document.getElementById("btnStartRegCamera");
-    const video = document.getElementById("regWebcamStream");
-    const canvas = document.getElementById("regSnapshotCanvas");
-    const placeholder = document.getElementById("regCameraPlaceholder");
-    
-    const btnCapture = document.getElementById("btnCaptureRegAngle");
-    const btnReset = document.getElementById("btnResetRegCaptures");
-    const btnTrain = document.getElementById("btnUploadFaceRegister");
-    const msg = document.getElementById("regFaceMessage");
-
-    btnStart.addEventListener("click", async () => {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 360 } });
-            activeRegStream = stream;
-            video.srcObject = stream;
-            
-            placeholder.classList.add("hidden");
-            video.classList.remove("hidden");
-            btnCapture.classList.remove("hidden");
-            btnReset.classList.remove("hidden");
-
-        } catch (e) {
-            alert("Unable to access camera device.");
-        }
-    });
-
-    btnCapture.addEventListener("click", () => {
-        if (!activeRegStream) return;
-        if (registrationAngleBlobs.length >= 5) {
-            alert("Already captured 5 required angles. Please reset or upload.");
-            return;
-        }
-
-        canvas.width = video.videoWidth || 480;
-        canvas.height = video.videoHeight || 360;
-        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-
-        canvas.toBlob((blob) => {
-            registrationAngleBlobs.push(blob);
-            updateRegistrationThumbnails();
-        }, "image/jpeg", 0.95);
-    });
-
-    btnReset.addEventListener("click", () => {
-        registrationAngleBlobs = [];
-        updateRegistrationThumbnails();
-        msg.innerText = "";
-    });
-
-    btnTrain.addEventListener("click", async () => {
-        msg.className = "form-message";
-        msg.innerText = "Sending images and training biometric profile...";
-        btnTrain.disabled = true;
-
-        if (registrationAngleBlobs.length !== 5) {
-            msg.className = "form-message error";
-            msg.innerText = "Please capture exactly 5 snaps.";
-            btnTrain.disabled = false;
-            return;
-        }
-
-        const formData = new FormData();
-        registrationAngleBlobs.forEach((blob, idx) => {
-            const file = new File([blob], `angle_${idx + 1}.jpg`, { type: "image/jpeg" });
-            formData.append("images", file);
-        });
-
-        try {
-            const response = await fetch(`${BASE_URL}/employee/register-face/${employeeId}`, {
-                method: "POST",
-                headers: getHeaders(),
-                body: formData
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                msg.className = "form-message error";
-                msg.innerText = data.detail || "Training failed. Capture clear high resolution faces.";
-                btnTrain.disabled = false;
-                return;
-            }
-
-            msg.className = "form-message success";
-            msg.innerText = "Biometrics registered successfully! You can now mark attendance.";
-            
-            registrationAngleBlobs = [];
-            updateRegistrationThumbnails();
-            
-        } catch (e) {
-            msg.className = "form-message error";
-            msg.innerText = "Network training exception.";
-            btnTrain.disabled = false;
-        }
-    });
-}
-
-function updateRegistrationThumbnails() {
-    const slots = document.querySelectorAll(".thumb-slot");
-    const countEl = document.getElementById("capturedAngleCount");
-    const btnTrain = document.getElementById("btnUploadFaceRegister");
-
-    countEl.innerText = registrationAngleBlobs.length;
-
-    slots.forEach((slot, idx) => {
-        const blob = registrationAngleBlobs[idx];
-        if (blob) {
-            slot.classList.remove("empty");
-            slot.classList.add("captured");
-            const url = URL.createObjectURL(blob);
-            slot.innerHTML = `<img src="${url}">`;
-        } else {
-            slot.classList.remove("captured");
-            slot.classList.add("empty");
-            slot.innerHTML = `<span>Angle ${idx + 1}</span>`;
-        }
-    });
-
-    if (registrationAngleBlobs.length === 5) {
-        btnTrain.disabled = false;
-    } else {
-        btnTrain.disabled = true;
-    }
-}
-
-// ==========================================================================
-// MY PAYROLL HISTORY
-// ==========================================================================
-async function fetchPayrollHistory() {
-    const tableBody = document.getElementById("payrollTableBody");
-    tableBody.innerHTML = `<tr><td colspan="9" class="text-center">Loading payroll database logs...</td></tr>`;
-
+  // Start Camera
+  document.getElementById('btnStartCam').addEventListener('click', async () => {
     try {
-        const response = await fetch(`${BASE_URL}/payroll/${employeeId}`, {
-            headers: getHeaders()
-        });
-
-        if (!response.ok) throw new Error();
-        const records = await response.json();
-
-        tableBody.innerHTML = "";
-
-        if (records.length === 0) {
-            tableBody.innerHTML = `<tr><td colspan="9" class="text-center">No payroll summaries found.</td></tr>`;
-            return;
-        }
-
-        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-        records.forEach(rec => {
-            const row = document.createElement("tr");
-
-            const pdfUrl = `${BASE_URL}/payroll/salary-slip/${employeeId}/${rec.month}/${rec.year}`;
-
-            row.innerHTML = `
-                <td><strong>${monthNames[rec.month - 1]}</strong></td>
-                <td>${rec.year}</td>
-                <td>₹${rec.basic_salary.toLocaleString()}</td>
-                <td>${rec.present_days}</td>
-                <td>${rec.absent_days}</td>
-                <td class="text-danger">-₹${rec.deduction.toLocaleString()}</td>
-                <td class="text-success">+₹${rec.bonus.toLocaleString()}</td>
-                <td><strong>₹${rec.net_salary.toLocaleString()}</strong></td>
-                <td><a href="${pdfUrl}" target="_blank" class="download-link"><i class="fa-solid fa-file-pdf"></i> PDF Slip</a></td>
-            `;
-            tableBody.appendChild(row);
-        });
-
-    } catch (e) {
-        tableBody.innerHTML = `<tr><td colspan="9" class="text-center" style="color: #EF4444;">Failed to sync salary data.</td></tr>`;
+      videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } });
+      const video = document.getElementById('empVideo');
+      video.srcObject = videoStream;
+      video.style.display = 'block';
+      document.getElementById('camOverlay').style.display = 'none';
+      document.getElementById('btnCapture').disabled = false;
+    } catch {
+      Toast.error('Camera access denied. Please allow camera permission.');
     }
-}
+  });
 
-// ==========================================================================
-// PROFILE MANAGEMENT VIEW
-// ==========================================================================
-async function fetchProfileDetails() {
+  // Capture Photo
+  document.getElementById('btnCapture').addEventListener('click', () => {
+    const video  = document.getElementById('empVideo');
+    const canvas = document.getElementById('empCanvas');
+    canvas.width  = video.videoWidth  || 640;
+    canvas.height = video.videoHeight || 480;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+
+    canvas.toBlob(blob => {
+      capturedBlob = blob;
+      const url = URL.createObjectURL(blob);
+      document.getElementById('capturedImg').src = url;
+      document.getElementById('capturedPreview').style.display = 'block';
+      document.getElementById('btnCapture').style.display = 'none';
+      document.getElementById('btnRetake').style.display = 'inline-flex';
+      // Pause video after capture
+      video.pause();
+    }, 'image/jpeg', 0.9);
+  });
+
+  // Retake
+  document.getElementById('btnRetake').addEventListener('click', () => {
+    capturedBlob = null;
+    document.getElementById('capturedPreview').style.display = 'none';
+    document.getElementById('btnCapture').style.display = 'inline-flex';
+    document.getElementById('btnRetake').style.display = 'none';
+    document.getElementById('empVideo').play();
+  });
+
+  // Check In
+  document.getElementById('btnCheckIn').addEventListener('click', async () => {
+    if (!capturedBlob) { Toast.warning('Please capture a photo first.'); return; }
+    if (!gpsCoords.lat) { Toast.warning('GPS location not detected yet. Please wait or allow location.'); return; }
+
+    const btn = document.getElementById('btnCheckIn');
+    setButtonLoading(btn, true);
     try {
-        const response = await fetch(`${BASE_URL}/employee/${employeeId}`, {
-            headers: getHeaders()
-        });
-        if (!response.ok) return;
-        const emp = await response.json();
+      const form = new FormData();
+      form.append('employee_id', empId);
+      form.append('latitude',    gpsCoords.lat);
+      form.append('longitude',   gpsCoords.lng);
+      form.append('image',       capturedBlob, 'checkin.jpg');
 
-        document.getElementById("profileEmpId").innerText = emp.employee_id;
-        document.getElementById("profileEmpName").innerText = emp.full_name;
-        document.getElementById("profileEmpEmail").innerText = emp.email;
-        document.getElementById("profileEmpPhone").innerText = emp.phone;
-        document.getElementById("profileEmpDept").innerText = emp.department;
-        document.getElementById("profileEmpDesg").innerText = emp.designation;
-        document.getElementById("profileEmpSalary").innerText = `₹${emp.salary.toLocaleString()}`;
-
-    } catch (e) {
-        console.error(e);
+      await API.checkIn(form);
+      Toast.success('Check-in successful! Have a great day!');
+      checkInDone = true;
+      updateCheckinStatus(true);
+    } catch (err) {
+      Toast.error('Check-in failed: ' + err.message);
+    } finally {
+      setButtonLoading(btn, false, '<i class="fa-solid fa-arrow-right-to-bracket"></i> Check In');
     }
-}
+  });
 
-// ==========================================================================
-// ACCOUNT SETTINGS PANEL (RESET PASSWORD)
-// ==========================================================================
-function setupSettingsPanel() {
-    const form = document.getElementById("changePasswordForm");
-    const msg = document.getElementById("changePasswordMessage");
+  // Check Out
+  document.getElementById('btnCheckOut').addEventListener('click', async () => {
+    const ok = await Confirm.show({ title: 'Check Out?', text: 'Confirm check-out for today.', confirmText: 'Check Out' });
+    if (!ok) return;
+    const btn = document.getElementById('btnCheckOut');
+    setButtonLoading(btn, true);
+    try {
+      const form = new FormData();
+      form.append('employee_id', empId);
+      await API.checkOut(form);
+      Toast.success('Checked out successfully! Goodbye!');
+      updateCheckinStatus(false, true);
+    } catch (err) {
+      Toast.error('Check-out failed: ' + err.message);
+    } finally {
+      setButtonLoading(btn, false, '<i class="fa-solid fa-arrow-right-from-bracket"></i> Check Out');
+    }
+  });
 
-    form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        msg.className = "form-message";
-        msg.innerText = "";
+  function updateCheckinStatus(checkedIn, checkedOut = false) {
+    const dot  = document.getElementById('checkinDot');
+    const text = document.getElementById('checkinStatusText');
+    const time = document.getElementById('checkinTimeText');
+    const now  = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
 
-        const oldPass = document.getElementById("changeOldPassword").value;
-        const newPass = document.getElementById("changeNewPassword").value;
-        const confirmPass = document.getElementById("changeConfirmNewPassword").value;
+    if (checkedOut) {
+      dot.className  = 'checkin-status-dot checked-out';
+      text.textContent = 'Checked Out';
+      time.textContent = `Check-out: ${now}`;
+    } else if (checkedIn) {
+      dot.className  = 'checkin-status-dot checked-in';
+      text.textContent = 'Checked In — Working';
+      time.textContent = `Check-in: ${now}`;
+    }
+  }
 
-        if (newPass !== confirmPass) {
-            msg.className = "form-message error";
-            msg.innerText = "Confirm password mismatch.";
-            return;
+  // ══════════════════════════════════════════════════════
+  //  SECTION: ATTENDANCE HISTORY
+  // ══════════════════════════════════════════════════════
+  let empAttHistory = [];
+  let empAttPaginator = null;
+
+  async function loadAttHistory() {
+    try {
+      empAttHistory = await API.employeeAttendance(empId) || [];
+      renderEmpAttTable(empAttHistory);
+    } catch (err) {
+      Toast.error('Failed to load attendance history: ' + err.message);
+    }
+  }
+
+  function renderEmpAttTable(data) {
+    const container = document.getElementById('empAttTable').closest('.table-panel');
+    empAttPaginator = new Paginator({
+      data, container, pageSize: 12,
+      renderFn(page) {
+        const tbody = document.getElementById('empAttBody');
+        if (!page.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center" style="padding:3rem;color:var(--text-muted);">No attendance records found.</td></tr>';
+          return;
         }
-
-        try {
-            const profileResponse = await fetch(`${BASE_URL}/employee/${employeeId}`, {
-                headers: getHeaders()
-            });
-            if (!profileResponse.ok) return;
-            const emp = await profileResponse.json();
-
-            const payload = {
-                email: emp.email,
-                old_password: oldPass,
-                new_password: newPass
-            };
-
-            const response = await fetch(`${BASE_URL}/employee/change-password`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                },
-                body: JSON.stringify(payload)
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                msg.className = "form-message error";
-                msg.innerText = data.detail || "Failed to reset password.";
-                return;
-            }
-
-            msg.className = "form-message success";
-            msg.innerText = "Password updated successfully!";
-            form.reset();
-
-        } catch (error) {
-            msg.className = "form-message error";
-            msg.innerText = "Server error resetting password.";
-        }
+        tbody.innerHTML = page.map(r => `
+          <tr>
+            <td>${Fmt.date(r.date)}</td>
+            <td>${Fmt.time(r.check_in_time || r.check_in || '')}</td>
+            <td>${Fmt.time(r.check_out_time || r.check_out || '')}</td>
+            <td>${Fmt.badge(r.status || 'present')}</td>
+            <td>${Fmt.hours(r.working_hours)}</td>
+          </tr>`).join('');
+      }
     });
-}
+    empAttPaginator.render();
+  }
 
-// ==========================================================================
-// SESSION LOGOUT CONTROL
-// ==========================================================================
-function setupLogout() {
-    const handleLogout = (e) => {
-        e.preventDefault();
-        if (confirm("Confirm exit session?")) {
-            stopAllCameras();
-            localStorage.clear();
-            window.location.href = "login.html";
+  // ══════════════════════════════════════════════════════
+  //  SECTION: ATTENDANCE CALENDAR
+  // ══════════════════════════════════════════════════════
+  let calDate = new Date();
+  let calData = {};
+
+  async function loadAttCalendar() {
+    await fetchCalData();
+    renderEmpCalendar();
+  }
+
+  async function fetchCalData() {
+    try {
+      const data = await API.getCalendar(empId, calDate.getFullYear(), calDate.getMonth() + 1);
+      calData = {};
+      const list = Array.isArray(data) ? data : (data.days || data.calendar || []);
+      list.forEach(d => {
+        const key = (d.date || '').split('T')[0];
+        calData[key] = d.status || 'unknown';
+      });
+    } catch (err) {
+      console.error('Calendar error:', err);
+    }
+  }
+
+  function renderEmpCalendar() {
+    const y = calDate.getFullYear();
+    const m = calDate.getMonth();
+    document.getElementById('empCalLabel').textContent = `${MONTHS[m]} ${y}`;
+
+    const firstDay  = new Date(y, m, 1).getDay();
+    const daysInMon = new Date(y, m+1, 0).getDate();
+    const todayStr  = new Date().toISOString().split('T')[0];
+
+    const grid = document.getElementById('empCalGrid');
+    grid.innerHTML = '';
+
+    for (let i = 0; i < firstDay; i++) {
+      grid.appendChild(Object.assign(document.createElement('div'), { className: 'cal-day empty' }));
+    }
+
+    for (let d = 1; d <= daysInMon; d++) {
+      const ds  = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dow = new Date(y, m, d).getDay();
+      const status = calData[ds] || '';
+      const el = document.createElement('div');
+      el.className = `cal-day ${status} ${ds === todayStr ? 'today' : ''} ${(dow === 0 || dow === 6) && !status ? 'weekend' : ''}`;
+      el.textContent = d;
+      el.title = status ? status.replace('_', ' ') : '';
+      grid.appendChild(el);
+    }
+  }
+
+  document.getElementById('empCalPrev').onclick = async () => { calDate.setMonth(calDate.getMonth()-1); await fetchCalData(); renderEmpCalendar(); };
+  document.getElementById('empCalNext').onclick = async () => { calDate.setMonth(calDate.getMonth()+1); await fetchCalData(); renderEmpCalendar(); };
+
+  // ══════════════════════════════════════════════════════
+  //  SECTION: ATTENDANCE REGULARIZATION
+  // ══════════════════════════════════════════════════════
+  document.getElementById('attReqForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btnSubmitAttReq');
+    setButtonLoading(btn, true);
+    try {
+      await API.applyAttendanceReq({
+        employee_id: empId,
+        date:        document.getElementById('reqDate').value,
+        reason:      document.getElementById('reqReason').value,
+      });
+      Toast.success('Regularization request submitted!');
+      document.getElementById('attReqForm').reset();
+    } catch (err) {
+      Toast.error(err.message);
+    } finally {
+      setButtonLoading(btn, false, '<i class="fa-solid fa-paper-plane"></i> Submit Request');
+    }
+  });
+
+  // ══════════════════════════════════════════════════════
+  //  SECTION: APPLY LEAVE
+  // ══════════════════════════════════════════════════════
+  function calcDuration() {
+    const s = document.getElementById('leaveStart').value;
+    const e = document.getElementById('leaveEnd').value;
+    if (s && e) {
+      const days = Math.round((new Date(e) - new Date(s)) / 86400000) + 1;
+      document.getElementById('leaveDuration').textContent = days > 0 ? `${days} day${days > 1 ? 's' : ''}` : '0 days';
+    }
+  }
+  document.getElementById('leaveStart').addEventListener('change', calcDuration);
+  document.getElementById('leaveEnd').addEventListener('change', calcDuration);
+
+  document.getElementById('applyLeaveForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btnApplyLeave');
+    setButtonLoading(btn, true);
+    try {
+      const start = document.getElementById('leaveStart').value;
+      const end   = document.getElementById('leaveEnd').value;
+      if (new Date(end) < new Date(start)) {
+        Toast.warning('End date cannot be before start date.'); return;
+      }
+      await API.applyLeave({
+        employee_id: empId,
+        leave_type:  document.getElementById('leaveType').value,
+        start_date:  start,
+        end_date:    end,
+        reason:      document.getElementById('leaveReason').value,
+      });
+      Toast.success('Leave application submitted!');
+      document.getElementById('applyLeaveForm').reset();
+      document.getElementById('leaveDuration').textContent = '0 days';
+    } catch (err) {
+      Toast.error('Leave application failed: ' + err.message);
+    } finally {
+      setButtonLoading(btn, false, '<i class="fa-solid fa-paper-plane"></i> Submit Leave Application');
+    }
+  });
+
+  // ══════════════════════════════════════════════════════
+  //  SECTION: LEAVE HISTORY
+  // ══════════════════════════════════════════════════════
+  let empLeavePaginator = null;
+
+  async function loadLeaveHistory() {
+    try {
+      const data = await API.employeeLeaves(empId) || [];
+      const container = document.getElementById('empLeaveTable').closest('.table-panel');
+      empLeavePaginator = new Paginator({
+        data, container, pageSize: 10,
+        renderFn(page) {
+          const tbody = document.getElementById('empLeaveBody');
+          if (!page.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="padding:3rem;color:var(--text-muted);">No leave records found.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = page.map(l => `
+            <tr>
+              <td><span class="badge badge-info">${l.leave_type}</span></td>
+              <td>${Fmt.date(l.start_date)}</td>
+              <td>${Fmt.date(l.end_date)}</td>
+              <td><strong>${l.total_days}</strong></td>
+              <td>${Fmt.truncate(l.reason || '—', 40)}</td>
+              <td>${Fmt.badge(l.status)}</td>
+            </tr>`).join('');
         }
-    };
+      });
+      empLeavePaginator.render();
+    } catch (err) {
+      Toast.error('Failed to load leave history: ' + err.message);
+    }
+  }
 
-    document.getElementById("employeeLogoutLink").addEventListener("click", handleLogout);
-}
+  // ══════════════════════════════════════════════════════
+  //  SECTION: LEAVE BALANCE
+  // ══════════════════════════════════════════════════════
+  async function loadLeaveBalance() {
+    try {
+      const data = await API.leaveBalance(empId);
+      const grid = document.getElementById('leaveBalanceGrid');
+      if (!data) {
+        grid.innerHTML = '<div class="empty-state"><i class="fa-solid fa-scale-balanced"></i><p>No leave balance data.</p></div>';
+        return;
+      }
+      const items = Array.isArray(data) ? data : Object.entries(data).map(([k, v]) => ({ leave_type: k, balance: v }));
+      grid.innerHTML = items.map(b => `
+        <div class="leave-balance-card anim-entrance">
+          <div class="lb-num">${b.balance ?? b.remaining ?? b.total ?? '—'}</div>
+          <div class="lb-type">${b.leave_type || b.type || '—'}</div>
+        </div>`).join('') || '<div class="empty-state"><i class="fa-solid fa-scale-balanced"></i><p>No balance data available.</p></div>';
+    } catch (err) {
+      Toast.error('Failed to load leave balance: ' + err.message);
+    }
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  SECTION: PAYROLL
+  // ══════════════════════════════════════════════════════
+  async function loadPayroll() {
+    try {
+      const records = await API.getPayroll(empId) || [];
+      const tbody = document.getElementById('empPayrollBody');
+      if (!records.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center" style="padding:3rem;color:var(--text-muted);">No payroll records found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = records.map(r => `
+        <tr>
+          <td><strong>${MONTHS[(r.month||1)-1]} ${r.year}</strong></td>
+          <td>${Fmt.currency(r.basic_salary)}</td>
+          <td>${r.present_days}</td>
+          <td style="color:var(--rose);">-${Fmt.currency(r.deductions)}</td>
+          <td style="color:var(--emerald);">+${Fmt.currency(r.bonus)}</td>
+          <td><strong style="color:var(--emerald);">${Fmt.currency(r.net_salary)}</strong></td>
+          <td>
+            <a href="${API.salarySlipUrl(empId, r.month, r.year)}" target="_blank" class="btn btn-outline btn-sm">
+              <i class="fa-solid fa-file-pdf" style="color:var(--rose);"></i> PDF
+            </a>
+          </td>
+        </tr>`).join('');
+    } catch (err) {
+      Toast.error('Failed to load payroll: ' + err.message);
+    }
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  SECTION: NOTIFICATIONS
+  // ══════════════════════════════════════════════════════
+  async function loadNotifications() {
+    try {
+      const notifs = await API.getNotifications(empId) || [];
+      const container = document.getElementById('empNotifList');
+      const unread = notifs.filter(n => !n.is_read).length;
+
+      // Update badge
+      const badge = document.getElementById('empNavNotifBadge');
+      const dot   = document.getElementById('empNotifDot');
+      if (unread > 0) {
+        badge.textContent = unread; badge.style.display = 'inline-block';
+        dot.style.display = 'block';
+      } else {
+        badge.style.display = 'none'; dot.style.display = 'none';
+      }
+
+      if (!notifs.length) {
+        container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-bell-slash"></i><p>You have no notifications.</p></div>';
+        return;
+      }
+      container.innerHTML = notifs.map(n => `
+        <div class="notif-item ${!n.is_read ? 'unread' : ''}" onclick="markEmpNotifRead(${n.id}, this)">
+          <div class="notif-icon"><i class="fa-solid fa-bell"></i></div>
+          <div class="notif-body">
+            <strong>${n.title || 'Notification'}</strong>
+            <p>${n.message || n.body || '—'}</p>
+          </div>
+          <span class="notif-time">${Fmt.date(n.created_at)}</span>
+        </div>`).join('');
+    } catch (err) {
+      Toast.error('Failed to load notifications: ' + err.message);
+    }
+  }
+
+  window.markEmpNotifRead = async function (id, el) {
+    try {
+      await API.markNotifRead(id);
+      el.classList.remove('unread');
+    } catch {}
+  };
+
+  // ══════════════════════════════════════════════════════
+  //  SECTION: PROFILE
+  // ══════════════════════════════════════════════════════
+  async function loadProfile() {
+    try {
+      const emp = await API.getEmployee(empId);
+      if (!emp) return;
+
+      document.getElementById('profileEmpId').textContent      = emp.employee_id;
+      document.getElementById('profileFullName').textContent   = emp.full_name;
+      document.getElementById('profileDesignation').textContent = `${emp.designation}`;
+
+      const fields = [
+        { label: 'Email',             value: emp.email },
+        { label: 'Phone',             value: emp.phone },
+        { label: 'Gender',            value: emp.gender },
+        { label: 'Date of Birth',     value: Fmt.date(emp.dob) },
+        { label: 'Blood Group',       value: emp.blood_group },
+        { label: 'Joining Date',      value: Fmt.date(emp.joining_date) },
+        { label: 'Base Salary',       value: Fmt.currency(emp.salary) },
+        { label: 'Face Registered',   value: emp.face_registered ? 'Yes ✓' : 'No ✗' },
+        { label: 'Emergency Contact', value: emp.emergency_contact },
+        { label: 'Address',           value: emp.address },
+      ];
+
+      document.getElementById('profileFieldsGrid').innerHTML = fields.map(f => `
+        <div class="profile-field-card">
+          <label>${f.label}</label>
+          <span>${f.value || '—'}</span>
+        </div>`).join('');
+
+    } catch (err) {
+      console.error('Profile load error:', err);
+    }
+  }
+
+  // ── Change Password ──
+  document.getElementById('empChangePassForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btnEmpChangePass');
+    setButtonLoading(btn, true);
+    try {
+      const newPass = document.getElementById('empNewPass').value;
+      if (newPass.length < 6) { Toast.warning('Password must be at least 6 characters.'); return; }
+      await API.changePassword({
+        employee_id:  empId,
+        old_password: document.getElementById('empOldPass').value,
+        new_password: newPass,
+      });
+      Toast.success('Password updated successfully!');
+      document.getElementById('empChangePassForm').reset();
+    } catch (err) {
+      Toast.error(err.message);
+    } finally {
+      setButtonLoading(btn, false, '<i class="fa-solid fa-key"></i> Update Password');
+    }
+  });
+
+  // ══════════════════════════════════════════════════════
+  //  INITIAL LOAD
+  // ══════════════════════════════════════════════════════
+  await loadEmpDashboard();
+
+  // Pre-load notifications badge in background
+  setTimeout(async () => {
+    try {
+      const notifs = await API.getNotifications(empId) || [];
+      const unread = notifs.filter(n => !n.is_read).length;
+      if (unread > 0) {
+        document.getElementById('empNavNotifBadge').textContent = unread;
+        document.getElementById('empNavNotifBadge').style.display = 'inline-block';
+        document.getElementById('empNotifDot').style.display = 'block';
+      }
+    } catch {}
+  }, 2000);
+
+});

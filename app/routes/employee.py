@@ -14,6 +14,8 @@ from app.services.employee_service import (
     employee_login,
 )
 from app.services.face_service import save_employee_face
+from fastapi import UploadFile, File
+from app.services.profile_photo_service import save_profile_photo
 
 router = APIRouter(
     prefix="/employee",
@@ -246,4 +248,60 @@ def register_face(
     return {
         "message": "Face images uploaded successfully",
         "saved_images": saved_paths
+    }
+
+@router.post("/upload-profile-photo/{employee_id}")
+def upload_profile_photo(
+    employee_id: str,
+    image: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+
+    employee = db.query(Employee).filter(
+        Employee.employee_id == employee_id
+    ).first()
+
+    if employee is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Employee not found"
+        )
+
+    path = save_profile_photo(
+        employee_id,
+        image
+    )
+
+    employee.profile_photo = path
+
+    db.commit()
+
+    return {
+        "message": "Profile Photo Uploaded Successfully",
+        "path": path
+    }
+
+@router.put("/assign-shift/{employee_id}")
+def assign_shift(
+    employee_id: str,
+    shift_id: int,
+    db: Session = Depends(get_db)
+):
+
+    employee = db.query(Employee).filter(
+        Employee.employee_id == employee_id
+    ).first()
+
+    if employee is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Employee not found"
+        )
+
+    employee.shift_id = shift_id
+
+    db.commit()
+
+    return {
+        "message": "Shift Assigned Successfully"
     }

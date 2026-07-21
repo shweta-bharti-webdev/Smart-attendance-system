@@ -1,10 +1,4 @@
-from sqlalchemy import Column
-from sqlalchemy import Integer
-from sqlalchemy import String
-from sqlalchemy import Float
-from sqlalchemy import DateTime
-
-from datetime import datetime
+from sqlalchemy import Column, Integer, String, Float, Date
 
 from app.database import Base
 
@@ -13,59 +7,84 @@ class Payroll(Base):
 
     __tablename__ = "payrolls"
 
+
     id = Column(
         Integer,
         primary_key=True,
         index=True
     )
 
+
     employee_id = Column(
         String,
-        index=True
+        nullable=False
     )
+
 
     month = Column(
-        Integer
+        String,
+        nullable=False
     )
 
+
     year = Column(
-        Integer
+        Integer,
+        nullable=False
     )
+
 
     basic_salary = Column(
         Float
     )
 
+
     present_days = Column(
-        Integer
+        Integer,
+        default=0
     )
 
-    late_days = Column(
-        Integer
-    )
-
-    half_days = Column(
-        Integer
-    )
 
     absent_days = Column(
-        Integer
+        Integer,
+        default=0
     )
 
-    deduction = Column(
-        Float
+
+    leave_days = Column(
+        Integer,
+        default=0
     )
+
+
+    late_count = Column(
+        Integer,
+        default=0
+    )
+
+
+    overtime_hours = Column(
+        Float,
+        default=0
+    )
+
+
+    deductions = Column(
+        Float,
+        default=0
+    )
+
 
     bonus = Column(
         Float,
         default=0
     )
 
+
     net_salary = Column(
         Float
     )
 
-    generated_at = Column(
-        DateTime,
-        default=datetime.utcnow
+
+    generated_date = Column(
+        Date
     )

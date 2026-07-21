@@ -1,10 +1,4 @@
-from sqlalchemy import Column
-from sqlalchemy import Integer
-from sqlalchemy import String
-from sqlalchemy import Date
-from sqlalchemy import Time
-from sqlalchemy import Float
-from sqlalchemy import Boolean
+from sqlalchemy import Column, Integer, String, Date, Time, Float, Boolean
 
 from app.database import Base
 
@@ -29,8 +23,20 @@ class Attendance(Base):
 
     longitude = Column(Float)
 
-    status = Column(String)
+    gps_verified = Column(Boolean, default=False)
 
-    working_hours = Column(Float)
+    face_verified = Column(Boolean, default=False)
+
+    working_hours = Column(Float, default=0)
+
+    late_minutes = Column(Integer, default=0)
+
+    early_leave_minutes = Column(Integer, default=0)
+
+    overtime_minutes = Column(Integer, default=0)
+
+    attendance_status = Column(String)
+
+    remarks = Column(String, nullable=True)
 
     is_present = Column(Boolean, default=True)
